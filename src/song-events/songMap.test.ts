@@ -22,7 +22,12 @@ describe('songMap', () => {
   });
 
   describe('getBeatsPerMeasure', () => {
-    it('uses the numerator of the time signature', () => {
+    it('groups compound eighth-note meters into dotted-quarter beats', () => {
+      expect(getBeatsPerMeasure('6/8')).toBe(2);
+      expect(getBeatsPerMeasure('9/8')).toBe(3);
+    });
+
+    it('uses the numerator for other time signatures', () => {
       expect(getBeatsPerMeasure('7/8')).toBe(7);
     });
 
@@ -39,6 +44,13 @@ describe('songMap', () => {
       expect(map.segments).toEqual([
         { beatsPerMeasure: 3, bpm: 120, startBeat: 0, startMeasure: 1, startMs: 0 },
       ]);
+    });
+
+    it('uses two BPM beats per measure in 6/8', () => {
+      const map = buildSongMap({ bpm: 60, timeSignature: '6/8' });
+
+      expect(map.segments[0].beatsPerMeasure).toBe(2);
+      expect(positionToMs(map, 2)).toBe(2000);
     });
 
     it('starts a segment at a tempo change', () => {
@@ -152,7 +164,7 @@ describe('songMap', () => {
         [3, 4],
         [4, 1],
         [5, 3],
-        [6, 5],
+        [6, 2],
         [9, 2],
       ]) {
         const position = msToPosition(map, positionToMs(map, measure, beat));

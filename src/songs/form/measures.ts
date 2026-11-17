@@ -1,3 +1,5 @@
+import { getBeatsPerMeasure } from '../../song-events/songMap';
+
 /**
  * Calculate number of measures based on duration, BPM, and time signature
  * Returns null if any required value is missing or invalid
@@ -12,9 +14,10 @@ export function calculateMeasures(
   const totalSeconds = duration;
   if (totalSeconds <= 0) return null;
 
-  // Extract beats per measure from time signature (e.g., "4/4" -> 4)
-  const beatsPerMeasure = parseInt(timeSignature.split('/')[0], 10);
-  if (isNaN(beatsPerMeasure)) return null;
+  const [numerator] = timeSignature.split('/');
+  if (isNaN(parseInt(numerator, 10))) return null;
+
+  const beatsPerMeasure = getBeatsPerMeasure(timeSignature);
 
   // Calculate beats per second
   const beatsPerSecond = bpm / 60;

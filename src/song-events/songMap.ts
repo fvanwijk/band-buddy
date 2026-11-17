@@ -56,8 +56,10 @@ type BuildSongMapOptions = {
 };
 
 export const getBeatsPerMeasure = (timeSignature?: string) => {
-  const [numerator] = (timeSignature || '4/4').split('/').map(Number);
-  return Number.isFinite(numerator) && numerator > 0 ? numerator : DEFAULT_BEATS_PER_MEASURE;
+  const [numerator, denominator] = (timeSignature || '4/4').split('/').map(Number);
+  if (!Number.isFinite(numerator) || numerator <= 0) return DEFAULT_BEATS_PER_MEASURE;
+
+  return denominator === 8 && numerator >= 6 && numerator % 3 === 0 ? numerator / 3 : numerator;
 };
 
 const beatsToMs = (beats: number, bpm: number) => (beats * MS_PER_MINUTE) / bpm;
