@@ -6,9 +6,14 @@ import { getMockStore } from '../../../testUtils';
 import { MetronomeVolumePanel } from './MetronomeVolumePanel';
 
 describe('MetronomeVolumePanel', () => {
-  const renderComponent = async (initialVolume: number) => {
+  const renderComponent = async (initialVolume?: number, preCountVolume?: number) => {
     const { store, persister } = getMockStore();
-    store.setValue('metronomeVolume', initialVolume);
+    if (initialVolume !== undefined) {
+      store.setValue('metronomeVolume', initialVolume);
+    }
+    if (preCountVolume !== undefined) {
+      store.setValue('preCountVolume', preCountVolume);
+    }
     await persister.save();
 
     render(<MetronomeVolumePanel />, { wrapper: StoreProvider });
@@ -33,9 +38,17 @@ describe('MetronomeVolumePanel', () => {
     expect(localStorage.getItem('band-buddy')).toContain('"metronomeVolume":71.8');
   });
 
-  it('shows the cue/pre count as off by default', async () => {
-    await renderComponent(40);
+  it('defaults both channels to 100%', async () => {
+    await renderComponent();
 
+    expect(screen.getByRole('slider', { name: 'Metronome volume' })).toHaveValue('100');
+    expect(screen.getByRole('slider', { name: 'Cue/pre count volume' })).toHaveValue('100');
+  });
+
+  it('preserves saved mute levels', async () => {
+    await renderComponent(0, 0);
+
+    expect(screen.getByRole('slider', { name: 'Metronome volume' })).toHaveValue('0');
     expect(screen.getByRole('slider', { name: 'Cue/pre count volume' })).toHaveValue('0');
     expect(screen.getByText('Off')).toBeInTheDocument();
   });

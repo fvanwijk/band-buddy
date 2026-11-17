@@ -30,6 +30,22 @@ A musician companion app for managing songs, setlists, and MIDI instruments. Bui
 - **Custom Themes** - Choose from multiple color themes to match your style
 - **Responsive Design** - Works seamlessly on desktop, tablet, and mobile devices
 
+### Audio levels
+
+Volume sliders use a calibrated range: Spotify and YouTube at 100% send 50% volume to their
+players, while metronome and cue/pre-count output is unchanged. This provides an approximate
+balance, not track-by-track loudness normalization. New metronome and cue/pre-count settings
+default to 100%; saved levels, including mute, are preserved.
+
+The music ceiling applies to initialization, slider changes, mute/unmute and playback commands.
+Spotify remote playback sets the device volume before playing and will not start if that fails
+or the device reports that volume control is unsupported. External Spotify controls can still
+change its volume independently.
+
+These are relative software levels, not a hearing-safety limiter. Track loudness, speech voices,
+device/system volume, MIDI instruments and external amplifiers still affect actual sound pressure.
+Check the hardware output level before playing through headphones or a PA.
+
 ## Privacy & Data
 
 - **No account required** - Start using the app immediately without sign-up

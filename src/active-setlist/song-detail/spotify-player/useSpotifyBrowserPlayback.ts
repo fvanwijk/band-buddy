@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSpotify } from '../../../contexts/SpotifyContext';
+import { fromMediaVolume, toMediaVolume } from '../mediaVolume';
 import { getPlayableTrack } from './getPlayableTrack';
 import {
   type PlaybackSnapshot,
@@ -72,19 +73,44 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
 
   // The player outlives the page, so its volume may have been changed before this mounts
   useEffect(() => {
-    void player?.getVolume().then((value) => setVolumeState(Math.round(value * 100)));
+    let isCancelled = false;
+    void player
+      ?.getVolume()
+      .then(async (value) => {
+        if (isCancelled) {
+          return;
+        }
+        const nextVolume = fromMediaVolume(value);
+        setVolumeState(nextVolume);
+        if (value > toMediaVolume(100)) {
+          await player.setVolume(toMediaVolume(nextVolume));
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Spotify volume error:', error);
+        setCommandErrorMessage('Could not synchronize the Spotify volume');
+      });
+    return () => {
+      isCancelled = true;
+    };
   }, [player]);
 
   const setVolume = useCallback(
     (nextVolume: number) => {
       setVolumeState(nextVolume);
-      void player?.setVolume(nextVolume / 100);
+      void player?.setVolume(toMediaVolume(nextVolume)).catch((error: unknown) => {
+        console.error('Spotify volume error:', error);
+        setCommandErrorMessage('Could not change the Spotify volume');
+      });
     },
     [player],
   );
 
   const runCommand = useCallback(
-    async (command: (activePlayer: Spotify.Player) => Promise<unknown>) => {
+    async (
+      command: (activePlayer: Spotify.Player) => Promise<unknown>,
+      shouldApplyVolume = true,
+    ) => {
       if (!player) {
         return;
       }
@@ -95,6 +121,9 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
       try {
         // Browsers only allow audio after a user gesture, so this must run from the click handler
         await player.activateElement();
+        if (shouldApplyVolume) {
+          await player.setVolume(toMediaVolume(volume));
+        }
         await command(player);
       } catch (error) {
         console.error('Spotify playback error:', error);
@@ -103,7 +132,7 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
         setIsBusy(false);
       }
     },
-    [player],
+    [player, volume],
   );
 
   // Starts the track on this browser's device, optionally at a given position
@@ -140,7 +169,7 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
         }
 
         return snapshot.isPlaying ? player.pause() : player.resume();
-      }),
+      }, !snapshot.isCurrentTrack || !snapshot.isPlaying),
     [runCommand, snapshot.isCurrentTrack, snapshot.isPlaying, startTrack],
   );
 

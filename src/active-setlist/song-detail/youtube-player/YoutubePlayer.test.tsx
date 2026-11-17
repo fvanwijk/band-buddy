@@ -99,18 +99,54 @@ describe('YoutubePlayer', () => {
   it('sets the volume with the slider and mutes with the button', async () => {
     const user = userEvent.setup();
     await renderComponent();
-    expect(fakePlayer.setVolume).toHaveBeenCalledWith(100);
+    expect(fakePlayer.setVolume).toHaveBeenCalledWith(50);
 
     await user.hover(screen.getByRole('button', { name: 'Mute YouTube' }));
     screen.getByRole('slider', { name: 'YouTube volume' }).focus();
     await user.keyboard('{ArrowDown}');
-    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(99);
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(49.5);
 
     await user.click(screen.getByRole('button', { name: 'Mute YouTube' }));
     expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0);
 
     await user.click(screen.getByRole('button', { name: 'Unmute YouTube' }));
-    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(99);
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(49.5);
+  });
+
+  it('keeps the ceiling at the top of the slider and reapplies it before playing', async () => {
+    const user = userEvent.setup();
+    await renderComponent();
+    await user.hover(screen.getByRole('button', { name: 'Mute YouTube' }));
+    const slider = screen.getByRole('slider', { name: 'YouTube volume' });
+    slider.focus();
+    await user.keyboard('{Home}{ArrowUp}');
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0.5);
+    await user.keyboard('{End}');
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(50);
+
+    fakePlayer.setVolume.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Play on YouTube' }));
+    expect(fakePlayer.setVolume).toHaveBeenCalledExactlyOnceWith(50);
+    expect(fakePlayer.setVolume.mock.invocationCallOrder[0]).toBeLessThan(
+      fakePlayer.playVideo.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('uses the calibrated level when switching videos', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<YoutubePlayer durationSeconds={200} youtubeId="first" />);
+    await vi.waitFor(() => expect(events).not.toBeNull());
+    emit('onReady', { target: fakePlayer });
+    await user.hover(screen.getByRole('button', { name: 'Mute YouTube' }));
+    screen.getByRole('slider', { name: 'YouTube volume' }).focus();
+    await user.keyboard('{ArrowDown}');
+
+    events = null;
+    rerender(<YoutubePlayer durationSeconds={200} youtubeId="second" />);
+    await vi.waitFor(() => expect(events).not.toBeNull());
+    fakePlayer.setVolume.mockClear();
+    emit('onReady', { target: fakePlayer });
+    expect(fakePlayer.setVolume).toHaveBeenCalledExactlyOnceWith(49.5);
   });
 
   it('shows an error when the video can not be played', async () => {

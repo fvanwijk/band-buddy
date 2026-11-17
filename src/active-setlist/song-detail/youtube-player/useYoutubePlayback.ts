@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { toMediaVolume } from '../mediaVolume';
 import { loadYoutubeIframeApi } from './loadYoutubeIframeApi';
 
 const POLL_INTERVAL_MS = 250;
@@ -66,7 +67,7 @@ export const useYoutubePlayback = (youtubeId: string, fallbackDurationMs?: numbe
           events: {
             onError: (event) => setErrorMessage(getErrorMessage(event.data)),
             onReady: (event) => {
-              event.target.setVolume(volumeRef.current);
+              event.target.setVolume(toMediaVolume(volumeRef.current) * 100);
               syncDuration(event.target);
               setIsReady(true);
             },
@@ -123,6 +124,7 @@ export const useYoutubePlayback = (youtubeId: string, fallbackDurationMs?: numbe
     if (player.getPlayerState() === window.YT?.PlayerState.PLAYING) {
       player.pauseVideo();
     } else {
+      player.setVolume(toMediaVolume(volumeRef.current) * 100);
       player.playVideo();
     }
   }, []);
@@ -136,7 +138,7 @@ export const useYoutubePlayback = (youtubeId: string, fallbackDurationMs?: numbe
   const setVolume = useCallback((nextVolume: number) => {
     volumeRef.current = nextVolume;
     setVolumeState(nextVolume);
-    playerRef.current?.setVolume(nextVolume);
+    playerRef.current?.setVolume(toMediaVolume(nextVolume) * 100);
   }, []);
 
   return {

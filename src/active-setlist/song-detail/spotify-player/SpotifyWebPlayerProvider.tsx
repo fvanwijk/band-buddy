@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 
 import { useSpotify } from '../../../contexts/SpotifyContext';
+import { toMediaVolume } from '../mediaVolume';
 import { loadSpotifySdk } from './loadSpotifySdk';
 
 const PLAYER_NAME = 'BandBuddy';
@@ -61,6 +62,7 @@ export const SpotifyWebPlayerProvider: FC<SpotifyWebPlayerProviderProps> = ({
             void sdk.getAccessToken().then((token) => callback(token?.access_token ?? ''));
           },
           name: PLAYER_NAME,
+          volume: toMediaVolume(100),
         });
 
         newPlayer.addListener('ready', ({ device_id }) => {

@@ -29,7 +29,7 @@ export interface UseSequencerTransportProps {
   midiChannel?: number;
   /** MIDI note number for clicks (default 36 = kick drum) */
   midiNote?: number;
-  /** Metronome volume (0-100, default 50) */
+  /** Metronome volume (0-100, default 100) */
   metronomeVolume?: number;
   /**
    * Volume (0-100) of the spoken two measure count-in before the song starts and of the spoken
@@ -74,7 +74,7 @@ export function useSequencerTransport({
   isRunning,
   midiChannel = DEFAULT_MIDI_CHANNEL,
   midiNote = DEFAULT_MIDI_NOTE,
-  metronomeVolume = 50,
+  metronomeVolume = 100,
   midiOutput,
   preCountVolume = 0,
   startPosition,

@@ -2,6 +2,7 @@ import type { Device, PlaybackState, SpotifyApi } from '@spotify/web-api-ts-sdk'
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSpotify } from '../../../contexts/SpotifyContext';
+import { fromMediaVolume, toMediaVolume } from '../mediaVolume';
 import { getPlayableTrack } from './getPlayableTrack';
 import {
   type PlaybackSnapshot,
@@ -83,6 +84,10 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
     : devices.find((device) => device.is_active);
   const targetDeviceId = targetDevice?.id ?? null;
   const isReady = targetDeviceId !== null;
+  // The Web API reports this field, but the SDK's Device type omits it.
+  const isVolumeUnsupported =
+    !!targetDevice && 'supports_volume' in targetDevice && targetDevice.supports_volume === false;
+  const volume = volumeOverride ?? fromMediaVolume((targetDevice?.volume_percent ?? 50) / 100);
 
   const stopAwaitingPlayback = useCallback(() => {
     awaitingDeadlineRef.current = null;
@@ -208,6 +213,17 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
       setErrorMessage(null);
 
       try {
+        const applyVolume = async () => {
+          if (next.isPlaying !== false) {
+            if (isVolumeUnsupported) {
+              throw new Error('This Spotify device does not support volume control.');
+            }
+            await sdk?.player.setPlaybackVolume(
+              Math.round(toMediaVolume(volume) * 100),
+              targetDeviceId,
+            );
+          }
+        };
         // A device that is not active yet, like a sleeping app, must be woken up first
         const wakeUp = async () => {
           await sdk?.player.transferPlayback([targetDeviceId], false);
@@ -217,6 +233,7 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
           await wakeUp();
         }
         try {
+          await applyVolume();
           await command(targetDeviceId);
         } catch (error) {
           // The device list can be outdated, so wake the device and try once more
@@ -224,6 +241,7 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
             throw error;
           }
           await wakeUp();
+          await applyVolume();
           await command(targetDeviceId);
         }
         ignorePollsUntilRef.current = Date.now() + SETTLE_TIME_MS;
@@ -242,7 +260,14 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
         setIsBusy(false);
       }
     },
-    [sdk, stopAwaitingPlayback, targetDevice?.is_active, targetDeviceId],
+    [
+      isVolumeUnsupported,
+      sdk,
+      stopAwaitingPlayback,
+      targetDevice?.is_active,
+      targetDeviceId,
+      volume,
+    ],
   );
 
   const startTrack = useCallback(
@@ -313,8 +338,6 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
     [runCommand, sdk, snapshot.isCurrentTrack, startTrack],
   );
 
-  const volume = volumeOverride ?? targetDevice?.volume_percent ?? 100;
-
   const setVolume = useCallback((nextVolume: number) => setVolumeOverride(nextVolume), []);
 
   // Only sent once the user is done, as the Web API is rate limited
@@ -325,7 +348,10 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
       }
 
       try {
-        await sdk?.player.setPlaybackVolume(nextVolume, targetDeviceId);
+        await sdk?.player.setPlaybackVolume(
+          Math.round(toMediaVolume(nextVolume) * 100),
+          targetDeviceId,
+        );
       } catch (error) {
         console.error('Spotify volume error:', error);
         setErrorMessage('Could not change the Spotify volume');

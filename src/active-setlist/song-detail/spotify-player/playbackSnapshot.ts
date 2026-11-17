@@ -33,6 +33,9 @@ export const getPlaybackErrorMessage = (error: unknown) => {
   if (/non existing id|invalid base62 id/i.test(message)) {
     return "Spotify doesn't know the track ID of this song.";
   }
+  if (/does not support volume control/i.test(message)) {
+    return 'This Spotify device cannot limit its volume. Choose a device that supports volume control.';
+  }
   if (isDeviceNotFoundError(error)) {
     return 'Spotify device not found. Open Spotify on that device and try again.';
   }

@@ -104,7 +104,7 @@ export function useSetHasSeenWelcome() {
 export function useGetMetronomeVolume(): number {
   const volume = useValue('metronomeVolume');
   const result = metronomeVolumeSchema.safeParse(volume);
-  return result.success ? result.data : 50;
+  return result.success ? result.data : 100;
 }
 
 /**
@@ -120,7 +120,7 @@ export function useSetMetronomeVolume() {
 export function useGetPreCountVolume(): number {
   const volume = useValue('preCountVolume');
   const result = preCountVolumeSchema.safeParse(volume);
-  return result.success ? result.data : 0;
+  return result.success ? result.data : 100;
 }
 
 /**

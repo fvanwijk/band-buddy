@@ -66,7 +66,7 @@ describe('SpotifyPlayer', () => {
       connect: vi.fn().mockResolvedValue(true),
       disconnect: vi.fn(),
       getCurrentState: vi.fn().mockResolvedValue(null),
-      getVolume: vi.fn().mockResolvedValue(0.5),
+      getVolume: vi.fn().mockResolvedValue(0.25),
       pause: vi.fn().mockResolvedValue(undefined),
       removeListener: vi.fn(),
       resume: vi.fn().mockResolvedValue(undefined),
@@ -120,7 +120,41 @@ describe('SpotifyPlayer', () => {
     slider.focus();
     await user.keyboard('{ArrowUp}');
 
-    expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.51);
+    expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.255);
+
+    await user.keyboard('{End}');
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0.5);
+
+    await user.click(screen.getByRole('button', { name: 'Mute Spotify' }));
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0);
+    await user.click(screen.getByRole('button', { name: 'Unmute Spotify' }));
+    expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0.5);
+  });
+
+  it('initializes with the calibrated ceiling and clamps a louder existing player', async () => {
+    fakePlayer.getVolume.mockResolvedValue(1);
+    const user = userEvent.setup();
+    await renderComponent();
+
+    expect(window.Spotify.Player).toHaveBeenCalledWith(expect.objectContaining({ volume: 0.5 }));
+    await vi.waitFor(() => expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.5));
+    await user.hover(screen.getByRole('button', { name: 'Mute Spotify' }));
+    expect(screen.getByRole('slider', { name: 'Spotify volume' })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    );
+  });
+
+  it('does not start playback if applying the volume fails', async () => {
+    const user = userEvent.setup();
+    const player = await renderComponent();
+    fakePlayer.setVolume.mockRejectedValue(new Error('Volume unavailable'));
+
+    await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not control Spotify');
+    expect(player.startResumePlayback).not.toHaveBeenCalled();
+    expect(fakePlayer.resume).not.toHaveBeenCalled();
   });
 
   it('starts the track on this browser instead of another Spotify device', async () => {
@@ -169,6 +203,10 @@ describe('SpotifyPlayer', () => {
     await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
 
     expect(fakePlayer.resume).toHaveBeenCalled();
+    expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.25);
+    expect(fakePlayer.setVolume.mock.invocationCallOrder[0]).toBeLessThan(
+      fakePlayer.resume.mock.invocationCallOrder[0],
+    );
     expect(player.startResumePlayback).not.toHaveBeenCalled();
   });
 
@@ -292,6 +330,7 @@ describe('SpotifyPlayer', () => {
         getPlaybackState: vi.fn().mockResolvedValue(playbackState),
         pausePlayback: vi.fn().mockResolvedValue(undefined),
         seekToPosition: vi.fn().mockResolvedValue(undefined),
+        setPlaybackVolume: vi.fn().mockResolvedValue(undefined),
         startResumePlayback: vi.fn().mockResolvedValue(undefined),
         transferPlayback: vi.fn().mockResolvedValue(undefined),
       };
@@ -322,6 +361,115 @@ describe('SpotifyPlayer', () => {
 
     const phone = { id: 'phone', is_active: false, name: 'Pixel', type: 'Smartphone' };
     const speaker = { id: 'speaker', is_active: true, name: 'Kitchen', type: 'Speaker' };
+
+    it('applies the ceiling before playback, even when the device volume is higher', async () => {
+      const user = userEvent.setup();
+      const player = await renderRemote({
+        devices: [{ ...speaker, volume_percent: 100 }],
+      });
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeEnabled(),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
+
+      await vi.waitFor(() => expect(player.startResumePlayback).toHaveBeenCalled());
+      expect(player.setPlaybackVolume).toHaveBeenCalledWith(50, 'speaker');
+      expect(player.setPlaybackVolume.mock.invocationCallOrder[0]).toBeLessThan(
+        player.startResumePlayback.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('maps remote slider levels and mute/unmute into the calibrated range', async () => {
+      const user = userEvent.setup();
+      const player = await renderRemote({
+        devices: [{ ...speaker, volume_percent: 25 }],
+      });
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeEnabled(),
+      );
+      await user.hover(screen.getByRole('button', { name: 'Mute Spotify' }));
+      const slider = screen.getByRole('slider', { name: 'Spotify volume' });
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+
+      slider.focus();
+      await user.keyboard('{End}');
+      await vi.waitFor(() =>
+        expect(player.setPlaybackVolume).toHaveBeenLastCalledWith(50, 'speaker'),
+      );
+      await user.click(screen.getByRole('button', { name: 'Mute Spotify' }));
+      await vi.waitFor(() =>
+        expect(player.setPlaybackVolume).toHaveBeenLastCalledWith(0, 'speaker'),
+      );
+      await user.click(screen.getByRole('button', { name: 'Unmute Spotify' }));
+      await vi.waitFor(() =>
+        expect(player.setPlaybackVolume).toHaveBeenLastCalledWith(50, 'speaker'),
+      );
+    });
+
+    it('does not start remote playback if applying the volume fails', async () => {
+      const user = userEvent.setup();
+      const player = await renderRemote({ devices: [speaker] });
+      player.setPlaybackVolume.mockRejectedValue(new Error('Volume unavailable'));
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeEnabled(),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not control Spotify');
+      expect(player.startResumePlayback).not.toHaveBeenCalled();
+    });
+
+    it.each(['resume', 'seek'])(
+      'limits volume before remote %s starts playback',
+      async (action) => {
+        const user = userEvent.setup();
+        const player = await renderRemote({
+          devices: [{ ...speaker, volume_percent: 100 }],
+          playbackState:
+            action === 'resume'
+              ? {
+                  device: { id: 'speaker' },
+                  is_playing: false,
+                  item: { duration_ms: 200000, id: 'abc123' },
+                  progress_ms: 60000,
+                }
+              : null,
+        });
+        await vi.waitFor(() =>
+          expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeEnabled(),
+        );
+        if (action === 'resume') {
+          await screen.findByText('1:00');
+          await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
+        } else {
+          screen.getByRole('slider', { name: 'Song progress' }).focus();
+          await user.keyboard('{ArrowRight}');
+        }
+
+        await vi.waitFor(() => expect(player.startResumePlayback).toHaveBeenCalled());
+        expect(player.setPlaybackVolume).toHaveBeenCalledWith(50, 'speaker');
+        expect(player.setPlaybackVolume.mock.invocationCallOrder[0]).toBeLessThan(
+          player.startResumePlayback.mock.invocationCallOrder[0],
+        );
+      },
+    );
+
+    it('does not start on devices that cannot control their volume', async () => {
+      const user = userEvent.setup();
+      const player = await renderRemote({
+        devices: [{ ...speaker, supports_volume: false }],
+      });
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeEnabled(),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('cannot limit its volume');
+      expect(player.startResumePlayback).not.toHaveBeenCalled();
+    });
 
     it('lists the devices in a menu and does not show the SDK error', async () => {
       const user = userEvent.setup();
