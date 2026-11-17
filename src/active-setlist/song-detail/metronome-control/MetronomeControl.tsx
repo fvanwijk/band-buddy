@@ -14,7 +14,6 @@ import { CueMenu } from './CueMenu';
 
 const PAUSE_AFTER_ANNOUNCEMENT_MS = 500;
 const TOP_NAV_HEIGHT_PX = 56;
-const VISIBILITY_THRESHOLDS = Array.from({ length: 101 }, (_, index) => index / 100);
 
 export type MetronomeControlProps = {
   bpm?: number;
@@ -51,7 +50,7 @@ export function MetronomeControl({
   const hasBpm = !!bpm;
   const [isMetronomeRunning, setIsMetronomeRunning] = useState(false);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
-  const [inlineButtonVisibility, setInlineButtonVisibility] = useState(1);
+  const [isInlineButtonVisible, setIsInlineButtonVisible] = useState(true);
   const [isCueMenuOpen, setIsCueMenuOpen] = useState(false);
   const [metronomePulseKey, setMetronomePulseKey] = useState(0);
   const [startPosition, setStartPosition] = useState<{ beat: number; measure: number }>();
@@ -76,11 +75,10 @@ export function MetronomeControl({
       return;
     }
 
-    // The sticky top navigation covers the top of the viewport. The floating button fades in at the
-    // same rate as the inline button disappears behind it.
+    // The sticky top navigation covers the top of the viewport
     const observer = new IntersectionObserver(
-      ([entry]) => setInlineButtonVisibility(entry.intersectionRatio),
-      { rootMargin: `-${TOP_NAV_HEIGHT_PX}px 0px 0px 0px`, threshold: VISIBILITY_THRESHOLDS },
+      ([entry]) => setIsInlineButtonVisible(entry.isIntersecting),
+      { rootMargin: `-${TOP_NAV_HEIGHT_PX}px 0px 0px 0px` },
     );
     observer.observe(element);
 
@@ -209,7 +207,7 @@ export function MetronomeControl({
     startMetronome();
   };
 
-  const isFloating = inlineButtonVisibility < 1 && !!floatingSlot;
+  const isFloating = !isInlineButtonVisible && !!floatingSlot;
 
   const renderToggleButton = () => (
     <Button
@@ -241,7 +239,7 @@ export function MetronomeControl({
       </div>
       {isFloating &&
         createPortal(
-          <div className="relative" style={{ opacity: 1 - inlineButtonVisibility }}>
+          <div className="relative">
             {renderToggleButton()}
             {isCueMenuOpen && !isActive && (
               <CueMenu

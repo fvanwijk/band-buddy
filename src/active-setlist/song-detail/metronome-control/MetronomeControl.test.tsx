@@ -165,14 +165,14 @@ describe('MetronomeControl', () => {
 
   describe('floating button', () => {
     const START_TITLE = 'Start metronome, long press to start from cue';
-    let reportVisibility: (ratio: number) => void;
+    let reportVisibility: (isIntersecting: boolean) => void;
 
     beforeEach(() => {
       vi.stubGlobal(
         'IntersectionObserver',
         class {
-          constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
-            reportVisibility = (ratio) => callback([{ intersectionRatio: ratio }]);
+          constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+            reportVisibility = (isIntersecting) => callback([{ isIntersecting }]);
           }
           disconnect() {}
           observe() {}
@@ -199,25 +199,22 @@ describe('MetronomeControl', () => {
       expect(slot).toBeEmptyDOMElement();
     });
 
-    it('fades in while the inline button scrolls out of view', async () => {
+    it('renders in the slot once the inline button scrolls out of view', async () => {
       const slot = await renderWithSlot();
       await screen.findByTitle(START_TITLE);
 
-      act(() => reportVisibility(0.25));
+      act(() => reportVisibility(false));
+      expect(within(slot).getByTitle(START_TITLE)).toBeInTheDocument();
 
-      const floatingButton = within(slot).getByTitle(START_TITLE);
-      expect(floatingButton.parentElement).toHaveStyle({ opacity: '0.75' });
-
-      act(() => reportVisibility(0));
-
-      expect(floatingButton.parentElement).toHaveStyle({ opacity: '1' });
+      act(() => reportVisibility(true));
+      expect(slot).toBeEmptyDOMElement();
     });
 
     it('does not render in the slot when there is none', async () => {
       await renderComponent();
       await screen.findByTitle(START_TITLE);
 
-      act(() => reportVisibility(0));
+      act(() => reportVisibility(false));
 
       expect(screen.getAllByTitle(START_TITLE)).toHaveLength(1);
     });
@@ -226,7 +223,7 @@ describe('MetronomeControl', () => {
       const user = userEvent.setup();
       const slot = await renderWithSlot();
       await screen.findByTitle(START_TITLE);
-      act(() => reportVisibility(0));
+      act(() => reportVisibility(false));
 
       await user.click(within(slot).getByTitle(START_TITLE));
 
@@ -237,7 +234,7 @@ describe('MetronomeControl', () => {
       const user = userEvent.setup();
       const slot = await renderWithSlot();
       await screen.findByTitle(START_TITLE);
-      act(() => reportVisibility(0));
+      act(() => reportVisibility(false));
 
       await user.pointer({ keys: '[MouseRight]', target: within(slot).getByTitle(START_TITLE) });
 
