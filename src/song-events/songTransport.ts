@@ -25,11 +25,12 @@ export type ClickAccent = 'downbeat' | 'regular' | 'secondary';
 
 type ClickOutput = {
   accent: ClickAccent;
-  /** Position in the song, a click of the song's pre count has none */
+  isCompound?: boolean;
+  /** Position in the song, present only on a song beat, not on subdivisions or the pre count */
   position?: SongPosition;
   type: 'click';
 };
-type CountWordOutput = { type: 'countWord'; word: PreCountWord };
+type CountWordOutput = { isAccented?: boolean; type: 'countWord'; word: PreCountWord };
 type CueOutput = { text: string; type: 'cue' };
 
 type TransportOutputBody = ClickOutput | CountWordOutput | CueOutput;
@@ -100,6 +101,20 @@ const getAccent = (beatInMeasure: number, beatsPerMeasure: number): ClickAccent 
   return beatsPerMeasure === SECONDARY_ACCENT_BEATS && beatInMeasure === 3
     ? 'secondary'
     : 'regular';
+};
+
+const getSubdivisionAccent = (
+  subdivision: number,
+  beatsPerMeasure: number,
+  subdivisionsPerBeat: number,
+): ClickAccent => {
+  if (subdivisionsPerBeat === 1) {
+    return getAccent(subdivision % beatsPerMeasure, beatsPerMeasure);
+  }
+  if (subdivision % (beatsPerMeasure * subdivisionsPerBeat) === 0) {
+    return 'downbeat';
+  }
+  return subdivision % subdivisionsPerBeat === 0 ? 'secondary' : 'regular';
 };
 
 const beatsToMs = (beats: number, bpm: number) => (beats * MS_PER_MINUTE) / bpm;
@@ -174,26 +189,44 @@ export const createSongTransport = ({
     ? positionToMs(map, startPosition.measure, startPosition.beat)
     : 0;
 
-  const preCountBeats = isSpokenEnabled ? getPreCountBeats(startSegment.beatsPerMeasure) : 0;
+  const preCountBeats = isSpokenEnabled
+    ? getPreCountBeats(startSegment.beatsPerMeasure, startSegment.subdivisionsPerBeat)
+    : 0;
   const playStart = startWall + beatsToMs(preCountBeats, startSegment.bpm);
   // Time 0 of the song, which lies in the past when starting from a later position
   const songStart = playStart - startOffsetMs;
 
   if (preCountBeats > 0) {
-    const { beatsPerMeasure } = startSegment;
-    const words = Array.from({ length: preCountBeats }, (_, beat) => ({
+    const { beatsPerMeasure, subdivisionsPerBeat } = startSegment;
+    const words = Array.from({ length: preCountBeats * subdivisionsPerBeat }, (_, beat) => ({
       beat,
-      word: getPreCountWord(beat, beatsPerMeasure),
+      word: getPreCountWord(beat, beatsPerMeasure, subdivisionsPerBeat),
     }));
 
     tracks.push(
       createTrack({
         anchor: startWall,
-        beatCount: preCountBeats,
-        bpm: startSegment.bpm,
-        describeBeat: (beat) => ({ accent: getAccent(beat % beatsPerMeasure, beatsPerMeasure) }),
+        beatCount: preCountBeats * subdivisionsPerBeat,
+        bpm: startSegment.bpm * subdivisionsPerBeat,
+        describeBeat: (beat) => ({
+          accent: getSubdivisionAccent(beat, beatsPerMeasure, subdivisionsPerBeat),
+          ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
+        }),
         extraEvents: words.flatMap(({ beat, word }) =>
-          word ? [{ output: { type: 'countWord' as const, word }, tick: beat * TIMEBASE }] : [],
+          word
+            ? [
+                {
+                  output: {
+                    ...(subdivisionsPerBeat > 1
+                      ? { isAccented: beat % subdivisionsPerBeat === 0 }
+                      : {}),
+                    type: 'countWord' as const,
+                    word,
+                  },
+                  tick: beat * TIMEBASE,
+                },
+              ]
+            : [],
         ),
       }),
     );
@@ -221,16 +254,26 @@ export const createSongTransport = ({
 
       if (event.preCount) {
         // The cue text takes the place of the first word, the rest of the count leads up to the
-        // cue's configured position like the end of the song's own two measure pre count
-        const { beatsPerMeasure } = findSegmentByBeat(map, configuredBeat);
-        for (let beat = cueBeat + 1; beat < configuredBeat; beat++) {
-          const beatsBefore = configuredBeat - beat;
+        // cue's configured position like the end of the song's own pre count
+        const { beatsPerMeasure, subdivisionsPerBeat } = findSegmentByBeat(map, configuredBeat);
+        const countLength =
+          getPreCountBeats(beatsPerMeasure, subdivisionsPerBeat) * subdivisionsPerBeat;
+        const subdivisionsBeforeCue = (configuredBeat - cueBeat) * subdivisionsPerBeat;
+        for (let remaining = subdivisionsBeforeCue - 1; remaining > 0; remaining--) {
+          const beat = configuredBeat - remaining / subdivisionsPerBeat;
+          const countIndex = countLength - remaining;
           const word =
-            beatsBefore <= getPreCountBeats(beatsPerMeasure)
-              ? getPreCountWord(getPreCountBeats(beatsPerMeasure) - beatsBefore, beatsPerMeasure)
+            remaining <= countLength
+              ? getPreCountWord(countIndex, beatsPerMeasure, subdivisionsPerBeat)
               : null;
           if (word) {
-            addToSegment(beat, { type: 'countWord', word });
+            addToSegment(beat, {
+              ...(subdivisionsPerBeat > 1
+                ? { isAccented: countIndex % subdivisionsPerBeat === 0 }
+                : {}),
+              type: 'countWord',
+              word,
+            });
           }
         }
       }
@@ -238,21 +281,29 @@ export const createSongTransport = ({
   }
 
   for (const segment of map.segments) {
-    const { beatsPerMeasure } = segment;
+    const { beatsPerMeasure, subdivisionsPerBeat } = segment;
     const beatCount = getSegmentBeatCount(map, segment);
 
     tracks.push(
       createTrack({
         anchor: songStart + segment.startMs,
-        beatCount,
-        bpm: segment.bpm,
-        describeBeat: (beat) => ({
-          accent: getAccent(beat % beatsPerMeasure, beatsPerMeasure),
-          position: {
-            beat: (beat % beatsPerMeasure) + 1,
-            measure: segment.startMeasure + Math.floor(beat / beatsPerMeasure),
-          },
-        }),
+        beatCount: beatCount * subdivisionsPerBeat,
+        bpm: segment.bpm * subdivisionsPerBeat,
+        describeBeat: (subdivision) => {
+          const beat = subdivision / subdivisionsPerBeat;
+          return {
+            accent: getSubdivisionAccent(subdivision, beatsPerMeasure, subdivisionsPerBeat),
+            ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
+            ...(subdivision % subdivisionsPerBeat === 0
+              ? {
+                  position: {
+                    beat: (beat % beatsPerMeasure) + 1,
+                    measure: segment.startMeasure + Math.floor(beat / beatsPerMeasure),
+                  },
+                }
+              : {}),
+          };
+        },
       }),
     );
 
@@ -278,8 +329,12 @@ export const createSongTransport = ({
           anchor: songStart + countIn.startMs,
           beatCount: countIn.beats,
           bpm: countIn.bpm,
-          extraEvents: countIn.words.map(({ beatIndex, word }) => ({
-            output: { type: 'countWord', word },
+          extraEvents: countIn.words.map(({ beatIndex, isAccented, word }) => ({
+            output: {
+              ...(isAccented !== undefined ? { isAccented } : {}),
+              type: 'countWord',
+              word,
+            },
             tick: beatIndex * TIMEBASE,
           })),
         }),

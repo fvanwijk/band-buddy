@@ -42,7 +42,14 @@ describe('songMap', () => {
       const map = buildSongMap({ bpm: 120, events: [createCueEvent()], timeSignature: '3/4' });
 
       expect(map.segments).toEqual([
-        { beatsPerMeasure: 3, bpm: 120, startBeat: 0, startMeasure: 1, startMs: 0 },
+        {
+          beatsPerMeasure: 3,
+          bpm: 120,
+          startBeat: 0,
+          startMeasure: 1,
+          startMs: 0,
+          subdivisionsPerBeat: 1,
+        },
       ]);
     });
 
@@ -55,8 +62,22 @@ describe('songMap', () => {
 
     it('starts a segment at a tempo change', () => {
       expect(sixtyToHundred.segments).toEqual([
-        { beatsPerMeasure: 4, bpm: 60, startBeat: 0, startMeasure: 1, startMs: 0 },
-        { beatsPerMeasure: 4, bpm: 100, startBeat: 8, startMeasure: 3, startMs: 8000 },
+        {
+          beatsPerMeasure: 4,
+          bpm: 60,
+          startBeat: 0,
+          startMeasure: 1,
+          startMs: 0,
+          subdivisionsPerBeat: 1,
+        },
+        {
+          beatsPerMeasure: 4,
+          bpm: 100,
+          startBeat: 8,
+          startMeasure: 3,
+          startMs: 8000,
+          subdivisionsPerBeat: 1,
+        },
       ]);
     });
 
@@ -76,6 +97,7 @@ describe('songMap', () => {
         startBeat: 8,
         startMeasure: 3,
         startMs: 8000,
+        subdivisionsPerBeat: 1,
       });
     });
 
@@ -94,6 +116,27 @@ describe('songMap', () => {
         { beatsPerMeasure: 3, bpm: 120 },
       ]);
       expect(map.segments[2].startBeat).toBe(4 + 3 * 2);
+    });
+
+    it('updates compound subdivisions when the time signature changes', () => {
+      const map = buildSongMap({
+        bpm: 90,
+        events: [
+          createTimeSignatureChangeEvent({ measure: 2, timeSignature: '9/8' }),
+          createTimeSignatureChangeEvent({ measure: 3, timeSignature: '3/4' }),
+        ],
+      });
+
+      expect(
+        map.segments.map(({ beatsPerMeasure, subdivisionsPerBeat }) => ({
+          beatsPerMeasure,
+          subdivisionsPerBeat,
+        })),
+      ).toEqual([
+        { beatsPerMeasure: 4, subdivisionsPerBeat: 1 },
+        { beatsPerMeasure: 3, subdivisionsPerBeat: 3 },
+        { beatsPerMeasure: 3, subdivisionsPerBeat: 1 },
+      ]);
     });
 
     it('sorts changes regardless of the order of the events', () => {
@@ -116,7 +159,14 @@ describe('songMap', () => {
       });
 
       expect(map.segments).toEqual([
-        { beatsPerMeasure: 4, bpm: 90, startBeat: 0, startMeasure: 1, startMs: 0 },
+        {
+          beatsPerMeasure: 4,
+          bpm: 90,
+          startBeat: 0,
+          startMeasure: 1,
+          startMs: 0,
+          subdivisionsPerBeat: 1,
+        },
       ]);
     });
   });
@@ -221,6 +271,36 @@ describe('songMap', () => {
       expect(countIn.beats).toBe(3);
       expect(countIn.startMs).toBe(8000 - 1500);
       expect(countIn.words.map(({ word }) => word)).toEqual(['one', 'two', 'three']);
+    });
+
+    it('counts the subdivisions of a compound tempo change without changing its duration', () => {
+      const map = buildSongMap({
+        bpm: 60,
+        events: [
+          createTempoChangeEvent({ bpm: 120, measure: 3 }),
+          createTimeSignatureChangeEvent({ measure: 3, timeSignature: '6/8' }),
+        ],
+      });
+      const [countIn] = getCountIns(map);
+
+      expect(countIn.startMs).toBe(7000);
+      expect(countIn.words.map(({ word }) => word)).toEqual([
+        'one',
+        'two',
+        'three',
+        'four',
+        'five',
+        'six',
+      ]);
+      expect(countIn.words.map(({ isAccented }) => isAccented)).toEqual([
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(countIn.words[3].ms).toBe(7500);
     });
 
     it('only speaks the recorded words in longer measures', () => {

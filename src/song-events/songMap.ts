@@ -13,6 +13,7 @@ export type SongSegment = {
   startBeat: number;
   startMeasure: number;
   startMs: number;
+  subdivisionsPerBeat: number;
 };
 
 export type SongMap = {
@@ -29,6 +30,7 @@ export type SongPosition = {
 export type CountInWord = {
   /** 0-based beat within the count-in measure */
   beatIndex: number;
+  isAccented?: boolean;
   ms: number;
   word: PreCountWord;
 };
@@ -55,12 +57,18 @@ type BuildSongMapOptions = {
   timeSignature?: string;
 };
 
-export const getBeatsPerMeasure = (timeSignature?: string) => {
+const getMeter = (timeSignature?: string) => {
   const [numerator, denominator] = (timeSignature || '4/4').split('/').map(Number);
-  if (!Number.isFinite(numerator) || numerator <= 0) return DEFAULT_BEATS_PER_MEASURE;
+  if (!Number.isFinite(numerator) || numerator <= 0) {
+    return { beatsPerMeasure: DEFAULT_BEATS_PER_MEASURE, subdivisionsPerBeat: 1 };
+  }
 
-  return denominator === 8 && numerator >= 6 && numerator % 3 === 0 ? numerator / 3 : numerator;
+  const subdivisionsPerBeat = denominator === 8 && numerator >= 6 && numerator % 3 === 0 ? 3 : 1;
+  return { beatsPerMeasure: numerator / subdivisionsPerBeat, subdivisionsPerBeat };
 };
+
+export const getBeatsPerMeasure = (timeSignature?: string) =>
+  getMeter(timeSignature).beatsPerMeasure;
 
 const beatsToMs = (beats: number, bpm: number) => (beats * MS_PER_MINUTE) / bpm;
 
@@ -81,7 +89,10 @@ export const findSegmentByMs = (map: SongMap, ms: number) =>
  * A change on measure 1 overrides the song's own values.
  */
 export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOptions): SongMap => {
-  const changes = new Map<number, { beatsPerMeasure?: number; bpm?: number }>();
+  const changes = new Map<
+    number,
+    { beatsPerMeasure?: number; bpm?: number; subdivisionsPerBeat?: number }
+  >();
 
   for (const event of events) {
     if (event.type === 'tempoChange') {
@@ -89,14 +100,14 @@ export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOp
     } else if (event.type === 'timeSignatureChange') {
       changes.set(event.measure, {
         ...changes.get(event.measure),
-        beatsPerMeasure: getBeatsPerMeasure(event.timeSignature),
+        ...getMeter(event.timeSignature),
       });
     }
   }
 
   const segments: SongSegment[] = [
     {
-      beatsPerMeasure: getBeatsPerMeasure(timeSignature),
+      ...getMeter(timeSignature),
       bpm,
       startBeat: 0,
       startMeasure: 1,
@@ -113,6 +124,7 @@ export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOp
         ...previous,
         beatsPerMeasure: change.beatsPerMeasure ?? previous.beatsPerMeasure,
         bpm: change.bpm ?? previous.bpm,
+        subdivisionsPerBeat: change.subdivisionsPerBeat ?? previous.subdivisionsPerBeat,
       };
       continue;
     }
@@ -124,6 +136,7 @@ export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOp
       startBeat: previous.startBeat + beats,
       startMeasure: measure,
       startMs: previous.startMs + beatsToMs(beats, previous.bpm),
+      subdivisionsPerBeat: change.subdivisionsPerBeat ?? previous.subdivisionsPerBeat,
     });
   }
 
@@ -167,11 +180,13 @@ export const getCountIns = (map: SongMap): CountIn[] =>
 
     const beats = segment.beatsPerMeasure;
     const startMs = segment.startMs - beatsToMs(beats, segment.bpm);
-    const words = Array.from({ length: beats }, (_, beatIndex) => ({
-      beatIndex,
-      ms: startMs + beatsToMs(beatIndex, segment.bpm),
+    const subdivisions = segment.subdivisionsPerBeat;
+    const words = Array.from({ length: beats * subdivisions }, (_, index) => ({
+      beatIndex: index / subdivisions,
+      ...(subdivisions > 1 ? { isAccented: index % subdivisions === 0 } : {}),
+      ms: startMs + beatsToMs(index / subdivisions, segment.bpm),
       // The second measure of the song's pre count is the full count
-      word: getPreCountWord(beats + beatIndex, beats),
+      word: getPreCountWord(beats * subdivisions + index, beats, subdivisions),
     })).filter((item): item is CountInWord => item.word !== null);
 
     return [

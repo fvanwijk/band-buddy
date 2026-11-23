@@ -32,8 +32,8 @@ export interface UseSequencerTransportProps {
   /** Metronome volume (0-100, default 100) */
   metronomeVolume?: number;
   /**
-   * Volume (0-100) of the spoken two measure count-in before the song starts and of the spoken
-   * count-ins and cues during the song, 0 disables them
+   * Volume (0-100) of the spoken pre count before the song and count-ins and cues during it;
+   * 0 disables them
    */
   preCountVolume?: number;
   /** Callback when beat changes */
@@ -119,7 +119,7 @@ export function useSequencerTransport({
   }, []);
 
   const playPreCountWord = useCallback(
-    (word: PreCountWord, delayMs: number) => {
+    (word: PreCountWord, delayMs: number, isAccented?: boolean) => {
       const buffer = preCountBuffersRef.current?.[word];
       const ctx = audioContextRef.current;
       if (!buffer || !ctx || safePreCountVolume <= 0) {
@@ -130,7 +130,7 @@ export function useSequencerTransport({
         const source = ctx.createBufferSource();
         const gain = ctx.createGain();
         source.buffer = buffer;
-        gain.gain.value = safePreCountVolume / 100;
+        gain.gain.value = (safePreCountVolume / 100) * (isAccented === false ? 0.6 : 1);
         source.connect(gain);
         gain.connect(ctx.destination);
         source.start(ctx.currentTime + delayMs / 1000);
@@ -143,7 +143,7 @@ export function useSequencerTransport({
 
   // Send MIDI note event and play audio click
   const sendMidiNote = useCallback(
-    (event: MidiNoteEvent) => {
+    (event: MidiNoteEvent, isCompound: boolean) => {
       // Play audio click using Web Audio API
       if (!audioContextRef.current) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -174,7 +174,8 @@ export function useSequencerTransport({
           osc.type = 'sine';
 
           // Envelope: quick attack and decay
-          gain.gain.setValueAtTime(0.3 * volumeFactor, now);
+          const accentVolume = isCompound ? event.velocity / DOWNBEAT_VELOCITY : 1;
+          gain.gain.setValueAtTime(0.3 * volumeFactor * accentVolume, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
 
           osc.connect(gain);
@@ -251,15 +252,18 @@ export function useSequencerTransport({
   );
 
   const playClick = useCallback(
-    (accent: ClickAccent) => {
-      sendMidiNote({
-        channel: safeChannel,
-        duration: 50,
-        note: safeNote,
-        tick: 0,
-        type: 'note',
-        velocity: CLICK_VELOCITIES[accent],
-      });
+    (accent: ClickAccent, isCompound = false) => {
+      sendMidiNote(
+        {
+          channel: safeChannel,
+          duration: 50,
+          note: safeNote,
+          tick: 0,
+          type: 'note',
+          velocity: CLICK_VELOCITIES[accent],
+        },
+        isCompound,
+      );
     },
     [safeChannel, safeNote, sendMidiNote],
   );
@@ -297,7 +301,7 @@ export function useSequencerTransport({
 
       switch (output.type) {
         case 'click': {
-          runAfter(() => latestRef.current.playClick(output.accent), delayMs);
+          runAfter(() => latestRef.current.playClick(output.accent, output.isCompound), delayMs);
 
           if (output.position) {
             const { beat, measure } = output.position;
@@ -308,7 +312,7 @@ export function useSequencerTransport({
           break;
         }
         case 'countWord':
-          latestRef.current.playPreCountWord(output.word, delayMs);
+          latestRef.current.playPreCountWord(output.word, delayMs, output.isAccented);
           break;
         case 'cue':
           if (latestRef.current.preCountVolume > 0) {

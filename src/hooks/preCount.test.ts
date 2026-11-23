@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vite-plus/test';
 import { getPreCountBeats, getPreCountWord } from './preCount';
 
 describe('preCount', () => {
-  it('lasts two measures', () => {
+  it('lasts two measures in simple meters and one in compound meters', () => {
     expect(getPreCountBeats(4)).toBe(8);
+    expect(getPreCountBeats(2, 3)).toBe(2);
+    expect(getPreCountBeats(3, 3)).toBe(3);
   });
 
   it('says "one, two, one two three four" in 4/4', () => {
@@ -13,23 +15,25 @@ describe('preCount', () => {
     expect(words).toEqual(['one', null, 'two', null, 'one', 'two', 'three', 'four']);
   });
 
-  it('counts groups of three in 6/8', () => {
-    const words = Array.from({ length: 12 }, (_, beat) => getPreCountWord(beat, 6));
+  it('counts each subdivision of one measure in 6/8', () => {
+    const words = Array.from({ length: 6 }, (_, beat) => getPreCountWord(beat, 2, 3));
 
-    expect(words).toEqual([
-      'one',
-      null,
-      null,
-      'two',
-      null,
-      null,
+    expect(words).toEqual(['one', 'two', 'three', 'four', 'five', 'six']);
+  });
+
+  it('counts all subdivisions in 9/8 and 12/8', () => {
+    expect(Array.from({ length: 9 }, (_, beat) => getPreCountWord(beat, 3, 3))).toEqual([
       'one',
       'two',
       'three',
-      'two',
-      'two',
-      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+      'eight',
+      'nine',
     ]);
+    expect(getPreCountWord(11, 4, 3)).toBe('twelve');
   });
 
   it('only speaks recorded words in other longer measures', () => {

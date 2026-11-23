@@ -204,6 +204,20 @@ describe('createSongTransport', () => {
       expect(songClicks[0]).toMatchObject({ position: { beat: 1, measure: 4 }, timestamp: 4000 });
       expect(songClicks[1].timestamp).toBe(4500);
     });
+
+    it('uses one compound measure when starting after a time signature change', () => {
+      const outputs = run({
+        durationMs: 2100,
+        events: [createTimeSignatureChangeEvent({ measure: 2, timeSignature: '6/8' })],
+        startPosition: { beat: 2, measure: 3 },
+      });
+
+      expect(getClicks(outputs).filter(({ position }) => !position)).toHaveLength(6);
+      expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
+        position: { beat: 2, measure: 3 },
+        timestamp: 2000,
+      });
+    });
   });
 
   it('only speaks and counts in when enabled', () => {
@@ -329,6 +343,54 @@ describe('createSongTransport', () => {
 
         expect(getSongWords(outputs)).toEqual([]);
       });
+
+      it('counts compound subdivisions between the cue and its target', () => {
+        const outputs = run({
+          cueOffsetBeats: -2,
+          durationMs: 8100,
+          events: [chorus({ measure: 3 })],
+          timeSignature: '6/8',
+        });
+        const words = outputs.filter(
+          (output) => output.type === 'countWord' && output.timestamp > 4000,
+        );
+
+        expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
+          'two',
+          'three',
+          'four',
+          'five',
+          'six',
+        ]);
+        expect(words.map((output) => output.type === 'countWord' && output.isAccented)).toEqual([
+          false,
+          false,
+          true,
+          false,
+          false,
+        ]);
+      });
+
+      it('counts at most one compound measure even with a longer cue offset', () => {
+        const outputs = run({
+          cueOffsetBeats: -4,
+          durationMs: 8100,
+          events: [chorus({ measure: 4 })],
+          timeSignature: '6/8',
+        });
+        const words = outputs.filter(
+          (output) => output.type === 'countWord' && output.timestamp >= 2000,
+        );
+
+        expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
+          'one',
+          'two',
+          'three',
+          'four',
+          'five',
+          'six',
+        ]);
+      });
     });
   });
 
@@ -370,10 +432,38 @@ describe('createSongTransport', () => {
         createTimeSignatureChangeEvent({ measure: 2, timeSignature: '3/4' }),
       ],
     });
+
     const words = outputs.filter(({ timestamp, type }) => type === 'countWord' && timestamp > 8000);
 
     // The song starts at 8 s and measure 2 at 12 s, the 3 beat count-in takes 1.5 s
     expect(timestamps(words)).toEqual([8000 + 4000 - 1500, 8000 + 4000 - 1000, 8000 + 4000 - 500]);
+  });
+
+  it('uses the changed compound meter for a tempo-change count-in', () => {
+    const outputs = run({
+      durationMs: 12_100,
+      events: [
+        createTempoChangeEvent({ bpm: 120, measure: 2 }),
+        createTimeSignatureChangeEvent({ measure: 2, timeSignature: '6/8' }),
+      ],
+    });
+    const words = outputs.filter(
+      (output) => output.type === 'countWord' && output.timestamp > 8000,
+    );
+
+    expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+    ]);
+    expect(timestamps(words)[0]).toBe(11_000);
+    expect(timestamps(words)[3]).toBe(11_500);
+    expect(getClicks(outputs).find(({ position }) => position?.measure === 2)).toMatchObject({
+      timestamp: 12_000,
+    });
   });
 
   it('skips a count-in that would start before the song', () => {
@@ -409,18 +499,146 @@ describe('createSongTransport', () => {
     expect(Math.max(...leadTimes.click)).toBeLessThanOrEqual(LOOK_AHEAD_MS);
   });
 
-  it('accents the middle of a 6/8 measure', () => {
+  it('counts and accents one measure before starting a 6/8 song', () => {
+    const outputs = run({ bpm: 60, durationMs: 2100, timeSignature: '6/8' });
+    const clicks = getClicks(outputs).filter(({ position }) => !position);
+    const words = outputs.filter(({ type }) => type === 'countWord');
+
+    expect(clicks).toHaveLength(6);
+    expect(clicks.map(({ accent }) => accent)).toEqual([
+      'downbeat',
+      'regular',
+      'regular',
+      'secondary',
+      'regular',
+      'regular',
+    ]);
+    expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+    ]);
+    expect(words.map((output) => output.type === 'countWord' && output.isAccented)).toEqual([
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(timestamps(clicks).slice(0, 4)).toEqual([0, 333.333, 666.667, 1000]);
+    expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
+      position: { beat: 1, measure: 1 },
+      timestamp: 2000,
+    });
+  });
+
+  it('counts one measure of 9/8 before starting the song', () => {
+    const outputs = run({ bpm: 60, durationMs: 3100, timeSignature: '9/8' });
+    const words = outputs.filter(({ type }) => type === 'countWord');
+
+    expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+      'eight',
+      'nine',
+    ]);
+    expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
+      position: { beat: 1, measure: 1 },
+      timestamp: 3000,
+    });
+  });
+
+  it('continues the 6/8 pre-count pattern during the song', () => {
     const outputs = run({
-      bpm: 120,
-      durationMs: 5000,
-      isSpokenEnabled: false,
+      bpm: 60,
+      durationMs: 4000,
       timeSignature: '6/8',
     });
+    const clicks = getClicks(outputs);
+    const preCount = clicks.filter(({ timestamp }) => timestamp < 2000);
+    const song = clicks.filter(({ timestamp }) => timestamp >= 2000 && timestamp < 4000);
 
+    expect(preCount.map(({ accent }) => accent)).toEqual([
+      'downbeat',
+      'regular',
+      'regular',
+      'secondary',
+      'regular',
+      'regular',
+    ]);
+    expect(song.map(({ accent }) => accent)).toEqual(preCount.map(({ accent }) => accent));
+    expect(timestamps(song)).toEqual([2000, 2333.333, 2666.667, 3000, 3333.333, 3666.667]);
+    expect(song.flatMap(({ position }) => (position ? [position] : []))).toEqual([
+      { beat: 1, measure: 1 },
+      { beat: 2, measure: 1 },
+    ]);
+  });
+
+  it('switches click subdivisions at time signature and tempo changes', () => {
+    const outputs = run({
+      bpm: 60,
+      durationMs: 6500,
+      events: [
+        createTimeSignatureChangeEvent({ measure: 2, timeSignature: '6/8' }),
+        createTempoChangeEvent({ bpm: 120, measure: 2 }),
+        createTimeSignatureChangeEvent({ measure: 3, timeSignature: '3/4' }),
+      ],
+      isSpokenEnabled: false,
+    });
+    const clicks = getClicks(outputs);
+    const compound = clicks.filter(({ timestamp }) => timestamp >= 4000 && timestamp < 5000);
+
+    expect(compound.map(({ accent }) => accent)).toEqual([
+      'downbeat',
+      'regular',
+      'regular',
+      'secondary',
+      'regular',
+      'regular',
+    ]);
+    expect(timestamps(compound)).toEqual([4000, 4166.667, 4333.333, 4500, 4666.667, 4833.333]);
+    expect(clicks.find(({ timestamp }) => timestamp === 5000)).toMatchObject({
+      accent: 'downbeat',
+      position: { beat: 1, measure: 3 },
+    });
     expect(
-      getClicks(outputs)
-        .slice(0, 6)
-        .map(({ accent }) => accent),
-    ).toEqual(['downbeat', 'regular', 'regular', 'secondary', 'regular', 'regular']);
+      clicks
+        .filter(({ timestamp }) => timestamp >= 5000)
+        .slice(0, 3)
+        .map(({ timestamp }) => timestamp),
+    ).toEqual([5000, 5500, 6000]);
+  });
+
+  it('accents each group of three in 9/8', () => {
+    const clicks = getClicks(
+      run({
+        bpm: 60,
+        durationMs: 3000,
+        isSpokenEnabled: false,
+        timeSignature: '9/8',
+      }),
+    );
+
+    expect(clicks.map(({ accent }) => accent)).toEqual([
+      'downbeat',
+      'regular',
+      'regular',
+      'secondary',
+      'regular',
+      'regular',
+      'secondary',
+      'regular',
+      'regular',
+    ]);
+    expect(clicks.flatMap(({ position }) => (position ? [position.beat] : []))).toEqual([1, 2, 3]);
   });
 });

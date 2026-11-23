@@ -11,12 +11,23 @@ import { useSequencerTransport } from './useSequencerTransport';
 import type { UseSequencerTransportProps } from './useSequencerTransport';
 
 // Browser audio isn't available in jsdom
+const gainValues: { value: number }[] = [];
+const clickAmplitudes: number[] = [];
+
 class AudioContextStub {
   currentTime = 0;
   destination = {};
   state = 'running';
   createBufferSource = () => ({ buffer: null, connect: vi.fn(), start: vi.fn() });
-  createGain = () => ({ connect: vi.fn(), gain: { value: 1 } });
+  createGain = () => {
+    const gain = {
+      exponentialRampToValueAtTime: vi.fn(),
+      setValueAtTime: vi.fn((value: number) => clickAmplitudes.push(value)),
+      value: 1,
+    };
+    gainValues.push(gain);
+    return { connect: vi.fn(), gain };
+  };
   createOscillator = () => ({
     connect: vi.fn(),
     frequency: { value: 0 },
@@ -62,6 +73,8 @@ describe('useSequencerTransport', () => {
     );
     onBeatChange.mockClear();
     onCue.mockClear();
+    gainValues.length = 0;
+    clickAmplitudes.length = 0;
   });
 
   afterEach(() => {
@@ -80,6 +93,28 @@ describe('useSequencerTransport', () => {
       [4, 1],
       [1, 2],
     ]);
+  });
+
+  it('reports compound beats without reporting their metronome subdivisions', () => {
+    renderTransport({ bpm: 60, timeSignature: '6/8' });
+    advance(2100);
+
+    expect(onBeatChange.mock.calls).toEqual([
+      [1, 1],
+      [2, 1],
+      [1, 2],
+    ]);
+  });
+
+  it('plays compound accents at distinct audio volumes during the song', () => {
+    renderTransport({ bpm: 60, metronomeVolume: 100, timeSignature: '6/8' });
+    advance(1100);
+
+    expect(clickAmplitudes).toHaveLength(4);
+    expect(clickAmplitudes[0]).toBeCloseTo(0.3);
+    expect(clickAmplitudes[1]).toBeCloseTo(0.3 * (90 / 127));
+    expect(clickAmplitudes[2]).toBeCloseTo(clickAmplitudes[1]);
+    expect(clickAmplitudes[3]).toBeCloseTo(0.3 * (108 / 127));
   });
 
   it('follows tempo and time signature changes', () => {
@@ -121,6 +156,21 @@ describe('useSequencerTransport', () => {
 
     advance(200);
     expect(onCue).toHaveBeenCalledExactlyOnceWith('Go');
+  });
+
+  it('plays compound count words louder on the first and fourth subdivisions', async () => {
+    const { rerender } = renderTransport({
+      bpm: 60,
+      isRunning: false,
+      preCountVolume: 100,
+      timeSignature: '6/8',
+    });
+    await act(async () => {});
+
+    rerender({ bpm: 60, isRunning: true, preCountVolume: 100, timeSignature: '6/8' });
+    advance(1100);
+
+    expect(gainValues.slice(0, 4).map(({ value }) => value)).toEqual([1, 0.6, 0.6, 1]);
   });
 
   it('stops everything when the run stops', () => {
