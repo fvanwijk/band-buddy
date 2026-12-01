@@ -223,7 +223,7 @@ export function MetronomeControl({
   const renderToggleButton = () => (
     <Button
       key={metronomePulseKey}
-      className="metronome-pulse select-none"
+      className="metronome-pulse h-12 w-12 shrink-0 p-0 select-none"
       isIcon
       onClick={handleMetronomeToggle}
       style={{ animationDuration: `${beatDurationSeconds}s` }}
@@ -233,9 +233,9 @@ export function MetronomeControl({
       {...longPressHandlers}
     >
       {isActive ? (
-        <IconPlayerStopFilled className="h-4 w-4" />
+        <IconPlayerStopFilled className="h-6 w-6" />
       ) : (
-        <IconPlayerPlayFilled className="h-4 w-4" />
+        <IconPlayerPlayFilled className="h-6 w-6" />
       )}
     </Button>
   );
