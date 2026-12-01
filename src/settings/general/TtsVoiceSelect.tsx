@@ -2,7 +2,8 @@ import { IconPlayerPlayFilled } from '@tabler/icons-react';
 import { useEffect, useId, useRef } from 'react';
 import type { FC } from 'react';
 
-import { useGetPreCountVolume, useGetTtsVoice, useSetTtsVoice } from '../../api/useSettings';
+import { useGetTtsVoice, useSetTtsVoice } from '../../api/useSettings';
+import { SONG_ANNOUNCEMENT_VOLUME } from '../../hooks/songAnnouncementVolume';
 import { speakText } from '../../hooks/speakText';
 import { type SpeechLanguage, resolveVoice, useSpeechVoices } from '../../hooks/speechVoices';
 import { Button } from '../../ui/Button';
@@ -23,7 +24,6 @@ export const TtsVoiceSelect: FC<TtsVoiceSelectProps> = ({ label, language }) => 
   const voices = useSpeechVoices(language);
   const selectedVoiceURI = useGetTtsVoice(language);
   const setVoice = useSetTtsVoice(language);
-  const preCountVolume = useGetPreCountVolume();
   const selectId = useId();
   const cancelSpeechRef = useRef<(() => void) | null>(null);
 
@@ -37,8 +37,7 @@ export const TtsVoiceSelect: FC<TtsVoiceSelectProps> = ({ label, language }) => 
         cancelSpeechRef.current = null;
       },
       voiceURI: selectedVoiceURI,
-      // The pre count volume may be off, but the user still wants to hear the voice
-      volume: preCountVolume > 0 ? preCountVolume : 100,
+      volume: SONG_ANNOUNCEMENT_VOLUME,
     });
   };
 

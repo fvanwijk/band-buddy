@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { Output } from 'webmidi';
 
 import { useGetCueOffsetBeats, useGetTtsVoice } from '../../../api/useSettings';
+import { SONG_ANNOUNCEMENT_VOLUME } from '../../../hooks/songAnnouncementVolume';
 import { speakText } from '../../../hooks/speakText';
 import { useLongPress } from '../../../hooks/useLongPress';
 import { useSequencerTransport } from '../../../hooks/useSequencerTransport';
@@ -152,6 +153,7 @@ export function MetronomeControl({
       language?: SongLanguage;
       position?: { beat: number; measure: number };
       voiceURI?: string;
+      volume: number;
     },
   ) => {
     setIsAnnouncing(true);
@@ -165,7 +167,7 @@ export function MetronomeControl({
         cancelAnnouncementRef.current = () => window.clearTimeout(timeoutId);
       },
       voiceURI: options.voiceURI,
-      volume: preCountVolume ?? 0,
+      volume: options.volume,
     });
     cancelAnnouncementRef.current ??= cancelSpeech;
   };
@@ -176,7 +178,12 @@ export function MetronomeControl({
 
     // Cues are always English
     if (preCountVolume && preCountVolume > 0) {
-      announceAndStart(cue.text, { language: 'en', position, voiceURI: cueVoiceURI });
+      announceAndStart(cue.text, {
+        language: 'en',
+        position,
+        voiceURI: cueVoiceURI,
+        volume: preCountVolume,
+      });
       return;
     }
 
@@ -200,7 +207,11 @@ export function MetronomeControl({
     }
 
     if (preCountVolume && preCountVolume > 0 && songTitle) {
-      announceAndStart(songTitle, { language: songLanguage, voiceURI: ttsVoiceURI });
+      announceAndStart(songTitle, {
+        language: songLanguage,
+        voiceURI: ttsVoiceURI,
+        volume: SONG_ANNOUNCEMENT_VOLUME,
+      });
       return;
     }
 

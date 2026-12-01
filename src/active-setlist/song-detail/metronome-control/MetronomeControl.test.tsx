@@ -115,6 +115,18 @@ describe('MetronomeControl', () => {
     );
   });
 
+  it('speaks the song title at a fixed volume regardless of the cue volume', async () => {
+    const user = userEvent.setup();
+    await renderComponent({ preCountVolume: 30, songTitle: 'Superstition' });
+
+    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+
+    expect(speakTextMock).toHaveBeenCalledWith(
+      'Superstition',
+      expect.objectContaining({ volume: 100 }),
+    );
+  });
+
   it('opens the list with the context menu', async () => {
     const user = userEvent.setup();
     await renderComponent();
