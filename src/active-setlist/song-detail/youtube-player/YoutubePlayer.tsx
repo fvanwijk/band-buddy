@@ -84,7 +84,15 @@ export const YoutubePlayer: FC<YoutubePlayerProps> = ({ durationSeconds, youtube
         <span className="w-10 shrink-0 text-xs text-slate-400 tabular-nums">
           {formatDurationToString(Math.floor(durationMs / 1000))}
         </span>
-        <IconBrandYoutube aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-400" />
+        <a
+          className="shrink-0 text-slate-400 hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none"
+          href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`}
+          rel="noopener noreferrer"
+          target="_blank"
+          title="Open on YouTube"
+        >
+          <IconBrandYoutube aria-hidden="true" className="h-5 w-5" />
+        </a>
       </div>
       {errorMessage && (
         <p className="mt-1 text-xs text-red-400" role="alert">
