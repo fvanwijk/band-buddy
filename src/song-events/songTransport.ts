@@ -21,7 +21,7 @@ const CUE_LOOK_AHEAD_MS = LOOK_AHEAD_MS + CUE_LEAD_MS;
 const MS_PER_MINUTE = 60_000;
 const START_TOLERANCE_MS = 1;
 
-export type ClickAccent = 'downbeat' | 'regular' | 'secondary';
+export type ClickAccent = 'downbeat' | 'regular' | 'secondary' | 'subdivision';
 
 type ClickOutput = {
   accent: ClickAccent;
@@ -114,7 +114,7 @@ const getSubdivisionAccent = (
   if (subdivision % (beatsPerMeasure * subdivisionsPerBeat) === 0) {
     return 'downbeat';
   }
-  return subdivision % subdivisionsPerBeat === 0 ? 'secondary' : 'regular';
+  return subdivision % subdivisionsPerBeat === 0 ? 'secondary' : 'subdivision';
 };
 
 const beatsToMs = (beats: number, bpm: number) => (beats * MS_PER_MINUTE) / bpm;
@@ -189,9 +189,7 @@ export const createSongTransport = ({
     ? positionToMs(map, startPosition.measure, startPosition.beat)
     : 0;
 
-  const preCountBeats = isSpokenEnabled
-    ? getPreCountBeats(startSegment.beatsPerMeasure, startSegment.subdivisionsPerBeat)
-    : 0;
+  const preCountBeats = isSpokenEnabled ? getPreCountBeats(startSegment.beatsPerMeasure) : 0;
   const playStart = startWall + beatsToMs(preCountBeats, startSegment.bpm);
   // Time 0 of the song, which lies in the past when starting from a later position
   const songStart = playStart - startOffsetMs;
@@ -256,8 +254,7 @@ export const createSongTransport = ({
         // The cue text takes the place of the first word, the rest of the count leads up to the
         // cue's configured position like the end of the song's own pre count
         const { beatsPerMeasure, subdivisionsPerBeat } = findSegmentByBeat(map, configuredBeat);
-        const countLength =
-          getPreCountBeats(beatsPerMeasure, subdivisionsPerBeat) * subdivisionsPerBeat;
+        const countLength = getPreCountBeats(beatsPerMeasure) * subdivisionsPerBeat;
         const subdivisionsBeforeCue = (configuredBeat - cueBeat) * subdivisionsPerBeat;
         for (let remaining = subdivisionsBeforeCue - 1; remaining > 0; remaining--) {
           const beat = configuredBeat - remaining / subdivisionsPerBeat;

@@ -185,7 +185,6 @@ export const getCountIns = (map: SongMap): CountIn[] =>
       beatIndex: index / subdivisions,
       ...(subdivisions > 1 ? { isAccented: index % subdivisions === 0 } : {}),
       ms: startMs + beatsToMs(index / subdivisions, segment.bpm),
-      // The second measure of the song's pre count is the full count
       word: getPreCountWord(beats * subdivisions + index, beats, subdivisions),
     })).filter((item): item is CountInWord => item.word !== null);
 

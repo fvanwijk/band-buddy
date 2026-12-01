@@ -106,13 +106,29 @@ describe('useSequencerTransport', () => {
     ]);
   });
 
+  it('speaks compound count words on the metrical pulses only', async () => {
+    const { rerender } = renderTransport({
+      bpm: 60,
+      isRunning: false,
+      preCountVolume: 100,
+      timeSignature: '6/8',
+    });
+    await act(async () => {});
+
+    rerender({ bpm: 60, isRunning: true, preCountVolume: 100, timeSignature: '6/8' });
+    advance(3100);
+
+    expect(gainValues).toHaveLength(4);
+    expect(gainValues.map(({ value }) => value)).toEqual([1, 1, 1, 1]);
+  });
+
   it('plays compound accents at distinct audio volumes during the song', () => {
     renderTransport({ bpm: 60, metronomeVolume: 100, timeSignature: '6/8' });
     advance(1100);
 
     expect(clickAmplitudes).toHaveLength(4);
     expect(clickAmplitudes[0]).toBeCloseTo(0.3);
-    expect(clickAmplitudes[1]).toBeCloseTo(0.3 * (90 / 127));
+    expect(clickAmplitudes[1]).toBeCloseTo(0.3 * (32 / 127));
     expect(clickAmplitudes[2]).toBeCloseTo(clickAmplitudes[1]);
     expect(clickAmplitudes[3]).toBeCloseTo(0.3 * (108 / 127));
   });
@@ -158,7 +174,7 @@ describe('useSequencerTransport', () => {
     expect(onCue).toHaveBeenCalledExactlyOnceWith('Go');
   });
 
-  it('plays compound count words louder on the first and fourth subdivisions', async () => {
+  it('speaks compound count words only on the metrical pulses', async () => {
     const { rerender } = renderTransport({
       bpm: 60,
       isRunning: false,
@@ -168,9 +184,9 @@ describe('useSequencerTransport', () => {
     await act(async () => {});
 
     rerender({ bpm: 60, isRunning: true, preCountVolume: 100, timeSignature: '6/8' });
-    advance(1100);
+    advance(3100);
 
-    expect(gainValues.slice(0, 4).map(({ value }) => value)).toEqual([1, 0.6, 0.6, 1]);
+    expect(gainValues.map(({ value }) => value)).toEqual([1, 1, 1, 1]);
   });
 
   it('stops everything when the run stops', () => {

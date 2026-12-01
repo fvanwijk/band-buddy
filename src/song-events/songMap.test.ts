@@ -284,23 +284,9 @@ describe('songMap', () => {
       const [countIn] = getCountIns(map);
 
       expect(countIn.startMs).toBe(7000);
-      expect(countIn.words.map(({ word }) => word)).toEqual([
-        'one',
-        'two',
-        'three',
-        'four',
-        'five',
-        'six',
-      ]);
-      expect(countIn.words.map(({ isAccented }) => isAccented)).toEqual([
-        true,
-        false,
-        false,
-        true,
-        false,
-        false,
-      ]);
-      expect(countIn.words[3].ms).toBe(7500);
+      expect(countIn.words.map(({ word }) => word)).toEqual(['three', 'four']);
+      expect(countIn.words.map(({ isAccented }) => isAccented)).toEqual([true, true]);
+      expect(countIn.words[1].ms).toBe(7500);
     });
 
     it('only speaks the recorded words in longer measures', () => {

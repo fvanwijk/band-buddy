@@ -54,10 +54,12 @@ const DEFAULT_MIDI_NOTE = 36; // Kick drum
 const DOWNBEAT_VELOCITY = 127;
 const SECONDARY_ACCENT_VELOCITY = 108;
 const REGULAR_BEAT_VELOCITY = 90;
+const SUBDIVISION_VELOCITY = 32;
 const CLICK_VELOCITIES: Record<ClickAccent, number> = {
   downbeat: DOWNBEAT_VELOCITY,
   regular: REGULAR_BEAT_VELOCITY,
   secondary: SECONDARY_ACCENT_VELOCITY,
+  subdivision: SUBDIVISION_VELOCITY,
 };
 // Events closer than this are played right away instead of through a timeout
 const IMMEDIATE_THRESHOLD_MS = 10;

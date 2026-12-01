@@ -205,17 +205,19 @@ describe('createSongTransport', () => {
       expect(songClicks[1].timestamp).toBe(4500);
     });
 
-    it('uses one compound measure when starting after a time signature change', () => {
+    it('uses two compound measures when starting after a time signature change', () => {
       const outputs = run({
-        durationMs: 2100,
+        durationMs: 5100,
         events: [createTimeSignatureChangeEvent({ measure: 2, timeSignature: '6/8' })],
         startPosition: { beat: 2, measure: 3 },
       });
 
-      expect(getClicks(outputs).filter(({ position }) => !position)).toHaveLength(6);
+      expect(
+        getClicks(outputs).filter(({ position, timestamp }) => !position && timestamp < 4000),
+      ).toHaveLength(12);
       expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
         position: { beat: 2, measure: 3 },
-        timestamp: 2000,
+        timestamp: 4000,
       });
     });
   });
@@ -355,19 +357,9 @@ describe('createSongTransport', () => {
           (output) => output.type === 'countWord' && output.timestamp > 4000,
         );
 
-        expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
-          'two',
-          'three',
-          'four',
-          'five',
-          'six',
-        ]);
+        expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual(['four']);
         expect(words.map((output) => output.type === 'countWord' && output.isAccented)).toEqual([
-          false,
-          false,
           true,
-          false,
-          false,
         ]);
       });
 
@@ -379,16 +371,12 @@ describe('createSongTransport', () => {
           timeSignature: '6/8',
         });
         const words = outputs.filter(
-          (output) => output.type === 'countWord' && output.timestamp >= 2000,
+          (output) => output.type === 'countWord' && output.timestamp >= 6000,
         );
 
         expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
-          'one',
           'two',
           'three',
-          'four',
-          'five',
-          'six',
         ]);
       });
     });
@@ -452,15 +440,11 @@ describe('createSongTransport', () => {
     );
 
     expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
-      'one',
-      'two',
       'three',
       'four',
-      'five',
-      'six',
     ]);
     expect(timestamps(words)[0]).toBe(11_000);
-    expect(timestamps(words)[3]).toBe(11_500);
+    expect(timestamps(words)[1]).toBe(11_500);
     expect(getClicks(outputs).find(({ position }) => position?.measure === 2)).toMatchObject({
       timestamp: 12_000,
     });
@@ -499,45 +483,49 @@ describe('createSongTransport', () => {
     expect(Math.max(...leadTimes.click)).toBeLessThanOrEqual(LOOK_AHEAD_MS);
   });
 
-  it('counts and accents one measure before starting a 6/8 song', () => {
-    const outputs = run({ bpm: 60, durationMs: 2100, timeSignature: '6/8' });
-    const clicks = getClicks(outputs).filter(({ position }) => !position);
+  it('counts and accents two measures before starting a 6/8 song', () => {
+    const outputs = run({ bpm: 60, durationMs: 4100, timeSignature: '6/8' });
+    const clicks = getClicks(outputs).filter(
+      ({ position, timestamp }) => !position && timestamp < 4000,
+    );
     const words = outputs.filter(({ type }) => type === 'countWord');
 
-    expect(clicks).toHaveLength(6);
+    expect(clicks).toHaveLength(12);
     expect(clicks.map(({ accent }) => accent)).toEqual([
       'downbeat',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
       'secondary',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
+      'downbeat',
+      'subdivision',
+      'subdivision',
+      'secondary',
+      'subdivision',
+      'subdivision',
     ]);
     expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
       'one',
       'two',
       'three',
       'four',
-      'five',
-      'six',
     ]);
     expect(words.map((output) => output.type === 'countWord' && output.isAccented)).toEqual([
       true,
-      false,
-      false,
       true,
-      false,
-      false,
+      true,
+      true,
     ]);
     expect(timestamps(clicks).slice(0, 4)).toEqual([0, 333.333, 666.667, 1000]);
     expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
       position: { beat: 1, measure: 1 },
-      timestamp: 2000,
+      timestamp: 4000,
     });
   });
 
-  it('counts one measure of 9/8 before starting the song', () => {
-    const outputs = run({ bpm: 60, durationMs: 3100, timeSignature: '9/8' });
+  it('counts two measures of 9/8 before starting the song', () => {
+    const outputs = run({ bpm: 60, durationMs: 6100, timeSignature: '9/8' });
     const words = outputs.filter(({ type }) => type === 'countWord');
 
     expect(words.map((output) => output.type === 'countWord' && output.word)).toEqual([
@@ -547,36 +535,38 @@ describe('createSongTransport', () => {
       'four',
       'five',
       'six',
-      'seven',
-      'eight',
-      'nine',
     ]);
     expect(getClicks(outputs).find(({ position }) => position)).toMatchObject({
       position: { beat: 1, measure: 1 },
-      timestamp: 3000,
+      timestamp: 6000,
     });
   });
 
   it('continues the 6/8 pre-count pattern during the song', () => {
     const outputs = run({
       bpm: 60,
-      durationMs: 4000,
+      durationMs: 6000,
       timeSignature: '6/8',
     });
     const clicks = getClicks(outputs);
-    const preCount = clicks.filter(({ timestamp }) => timestamp < 2000);
-    const song = clicks.filter(({ timestamp }) => timestamp >= 2000 && timestamp < 4000);
+    const preCount = clicks.filter(({ timestamp }) => timestamp < 4000);
+    const song = clicks.filter(({ timestamp }) => timestamp >= 4000 && timestamp < 6000);
 
-    expect(preCount.map(({ accent }) => accent)).toEqual([
+    expect(preCount.slice(0, 6).map(({ accent }) => accent)).toEqual([
       'downbeat',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
       'secondary',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
     ]);
-    expect(song.map(({ accent }) => accent)).toEqual(preCount.map(({ accent }) => accent));
-    expect(timestamps(song)).toEqual([2000, 2333.333, 2666.667, 3000, 3333.333, 3666.667]);
+    expect(preCount.slice(6).map(({ accent }) => accent)).toEqual(
+      preCount.slice(0, 6).map(({ accent }) => accent),
+    );
+    expect(song.map(({ accent }) => accent)).toEqual(
+      preCount.slice(0, 6).map(({ accent }) => accent),
+    );
+    expect(timestamps(song)).toEqual([4000, 4333.333, 4666.667, 5000, 5333.333, 5666.667]);
     expect(song.flatMap(({ position }) => (position ? [position] : []))).toEqual([
       { beat: 1, measure: 1 },
       { beat: 2, measure: 1 },
@@ -599,11 +589,11 @@ describe('createSongTransport', () => {
 
     expect(compound.map(({ accent }) => accent)).toEqual([
       'downbeat',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
       'secondary',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
     ]);
     expect(timestamps(compound)).toEqual([4000, 4166.667, 4333.333, 4500, 4666.667, 4833.333]);
     expect(clicks.find(({ timestamp }) => timestamp === 5000)).toMatchObject({
@@ -630,14 +620,14 @@ describe('createSongTransport', () => {
 
     expect(clicks.map(({ accent }) => accent)).toEqual([
       'downbeat',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
       'secondary',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
       'secondary',
-      'regular',
-      'regular',
+      'subdivision',
+      'subdivision',
     ]);
     expect(clicks.flatMap(({ position }) => (position ? [position.beat] : []))).toEqual([1, 2, 3]);
   });

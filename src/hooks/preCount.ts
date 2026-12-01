@@ -67,15 +67,14 @@ const COUNTED_WORDS: PreCountWord[] = [
   'twenty',
 ];
 
-/** Compound meters have a one-measure pre count; other meters use two measures. */
-export const getPreCountBeats = (beatsPerMeasure: number, subdivisionsPerBeat = 1) =>
-  beatsPerMeasure * (subdivisionsPerBeat > 1 ? 1 : 2);
+/** The pre count lasts two measures. */
+export const getPreCountBeats = (beatsPerMeasure: number) => beatsPerMeasure * 2;
 
 /**
  * Word to speak on a pre count subdivision (0-based), or null for silence.
  * 4/4: "one . two . | one two three four".
  * 3/4: "one two three | one two three".
- * 6/8: "one two three four five six".
+ * 6/8: "one . . two . . | three . . four . .".
  */
 export const getPreCountWord = (
   beat: number,
@@ -83,8 +82,10 @@ export const getPreCountWord = (
   subdivisionsPerBeat = 1,
 ): PreCountWord | null => {
   if (subdivisionsPerBeat > 1) {
-    const subdivision = beat % (beatsPerMeasure * subdivisionsPerBeat);
-    return COUNTED_WORDS[subdivision % COUNTED_WORDS.length];
+    if (beat % subdivisionsPerBeat !== 0) {
+      return null;
+    }
+    return COUNTED_WORDS[Math.floor(beat / subdivisionsPerBeat)] ?? null;
   }
 
   if (beatsPerMeasure === 3) {

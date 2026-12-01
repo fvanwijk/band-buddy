@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vite-plus/test';
 import { getPreCountBeats, getPreCountWord } from './preCount';
 
 describe('preCount', () => {
-  it('lasts two measures in simple meters and one in compound meters', () => {
+  it('lasts two measures in both simple and compound meters', () => {
     expect(getPreCountBeats(4)).toBe(8);
-    expect(getPreCountBeats(2, 3)).toBe(2);
-    expect(getPreCountBeats(3, 3)).toBe(3);
+    expect(getPreCountBeats(2)).toBe(4);
+    expect(getPreCountBeats(3)).toBe(6);
   });
 
   it('says "one, two, one two three four" in 4/4', () => {
@@ -15,25 +15,47 @@ describe('preCount', () => {
     expect(words).toEqual(['one', null, 'two', null, 'one', 'two', 'three', 'four']);
   });
 
-  it('counts each subdivision of one measure in 6/8', () => {
-    const words = Array.from({ length: 6 }, (_, beat) => getPreCountWord(beat, 2, 3));
+  it('speaks only the dotted-quarter beats across two 6/8 measures', () => {
+    const words = Array.from({ length: 12 }, (_, beat) => getPreCountWord(beat, 2, 3));
 
-    expect(words).toEqual(['one', 'two', 'three', 'four', 'five', 'six']);
+    expect(words).toEqual([
+      'one',
+      null,
+      null,
+      'two',
+      null,
+      null,
+      'three',
+      null,
+      null,
+      'four',
+      null,
+      null,
+    ]);
   });
 
-  it('counts all subdivisions in 9/8 and 12/8', () => {
-    expect(Array.from({ length: 9 }, (_, beat) => getPreCountWord(beat, 3, 3))).toEqual([
+  it('speaks each dotted-quarter beat across two measures in 9/8 and 12/8', () => {
+    expect(Array.from({ length: 18 }, (_, beat) => getPreCountWord(beat, 3, 3))).toEqual([
       'one',
+      null,
+      null,
       'two',
+      null,
+      null,
       'three',
+      null,
+      null,
       'four',
+      null,
+      null,
       'five',
+      null,
+      null,
       'six',
-      'seven',
-      'eight',
-      'nine',
+      null,
+      null,
     ]);
-    expect(getPreCountWord(11, 4, 3)).toBe('twelve');
+    expect(getPreCountWord(21, 4, 3)).toBe('eight');
   });
 
   it('only speaks recorded words in other longer measures', () => {
