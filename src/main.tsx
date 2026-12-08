@@ -7,8 +7,11 @@ import { MidiEventLogProvider } from './contexts/MidiEventLogContext.tsx';
 import { SpotifyProvider } from './contexts/SpotifyContext.tsx';
 import { router } from './router.tsx';
 import { StoreProvider } from './store/StoreProvider.tsx';
+import { disableTouchContextMenu } from './utils/disableTouchContextMenu.ts';
 
 import './index.css';
+
+disableTouchContextMenu();
 
 const queryClient = new QueryClient({
   defaultOptions: {
