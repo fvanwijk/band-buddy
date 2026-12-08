@@ -1,12 +1,10 @@
-import type { FieldErrors, UseFormRegister } from 'react-hook-form';
+import type { UseFormRegister } from 'react-hook-form';
 
 import { Card } from '../../../ui/Card';
-import { InputField } from '../../../ui/form/InputField';
 import { SelectField } from '../../../ui/form/SelectField';
 import type { SongFormData } from '../SongForm';
 
 type SettingsTabProps = {
-  errors: FieldErrors<SongFormData>;
   register: UseFormRegister<SongFormData>;
 };
 
@@ -18,7 +16,7 @@ export const defaultTabOptions = [
   { label: 'MIDI buttons', value: 'midi' },
 ];
 
-export function SettingsTab({ errors, register }: SettingsTabProps) {
+export function SettingsTab({ register }: SettingsTabProps) {
   return (
     <Card>
       <SelectField
@@ -26,23 +24,6 @@ export function SettingsTab({ errors, register }: SettingsTabProps) {
         label="Default tab"
         options={defaultTabOptions}
         {...register('defaultTab')}
-      />
-      <InputField
-        error={errors.transpose}
-        helperText="Applied during performance playback."
-        label="Transpose (semitones)"
-        max="24"
-        min="-24"
-        placeholder="0"
-        step="1"
-        type="number"
-        {...register('transpose', {
-          max: { message: 'Transpose must be at most 24', value: 24 },
-          min: { message: 'Transpose must be at least -24', value: -24 },
-          setValueAs: (value) => (value === '' ? undefined : Number(value)),
-          validate: (value) =>
-            value === undefined || Number.isInteger(value) || 'Transpose must be a whole number',
-        })}
       />
     </Card>
   );

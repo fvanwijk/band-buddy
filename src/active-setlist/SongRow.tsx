@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { getDisplayedKey } from '../songs/getDisplayedKey';
 import type { Song } from '../types';
 import { FormattedDuration } from './FormattedDuration';
 import { songChangeTriggerState } from './song-detail/song-detail-page/songChangeTrigger';
@@ -12,11 +13,9 @@ type SongRowProps = {
   song: Song;
 };
 
-const formatTranspose = (transpose: number) => (transpose > 0 ? `+${transpose}` : `${transpose}`);
-
 export function SongRow({ index, setlistId, setlistSongId, song }: SongRowProps) {
-  const transposeLabel = song.transpose ? formatTranspose(song.transpose) : null;
-  const keyWithTranspose = [song.key, transposeLabel].filter(Boolean).join(' ');
+  const { key, transposeLabel } = getDisplayedKey(song);
+  const keyWithTranspose = [key, transposeLabel].filter(Boolean).join(' ');
 
   return (
     <li>
@@ -34,7 +33,7 @@ export function SongRow({ index, setlistId, setlistSongId, song }: SongRowProps)
           <SongContentIndicators song={song} />
         </span>
         <span className="hidden text-right text-sm font-semibold text-slate-100 sm:block">
-          {song.key}
+          {key}
           {transposeLabel && (
             <span className="text-xs font-normal text-slate-400"> {transposeLabel}</span>
           )}

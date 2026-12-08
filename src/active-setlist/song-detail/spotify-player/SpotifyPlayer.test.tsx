@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { StoreProvider } from '../../../store/StoreProvider';
-import { MockSpotifyProvider } from '../../../testUtils';
+import { MockSpotifyProvider, getMockStore } from '../../../testUtils';
 import { SpotifyPlayer } from './SpotifyPlayer';
 import { SpotifyWebPlayerProvider } from './SpotifyWebPlayerProvider';
 
@@ -24,7 +24,12 @@ describe('SpotifyPlayer', () => {
     ...overrides,
   });
 
-  const renderComponent = async () => {
+  const renderComponent = async (mixer?: Record<string, number>) => {
+    if (mixer) {
+      const { persister, store } = getMockStore();
+      store.setValue('mixer', JSON.stringify(mixer));
+      await persister.save();
+    }
     const player = {
       seekToPosition: vi.fn().mockResolvedValue(undefined),
       startResumePlayback: vi.fn().mockResolvedValue(undefined),
@@ -51,6 +56,7 @@ describe('SpotifyPlayer', () => {
           <SpotifyPlayer durationSeconds={200} spotifyId="abc123" />
         </SpotifyWebPlayerProvider>
       </MockSpotifyProvider>,
+      { wrapper: StoreProvider },
     );
 
     await vi.waitFor(() => expect(listeners.ready).toBeDefined());
@@ -96,9 +102,10 @@ describe('SpotifyPlayer', () => {
           <SpotifyPlayer durationSeconds={200} spotifyId="abc123" />
         </SpotifyWebPlayerProvider>
       </MockSpotifyProvider>,
+      { wrapper: StoreProvider },
     );
 
-    expect(screen.getByRole('button', { name: 'Play on Spotify' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Play on Spotify' })).toBeDisabled();
     await vi.waitFor(() => expect(listeners.ready).toBeDefined());
   });
 
@@ -131,18 +138,30 @@ describe('SpotifyPlayer', () => {
     expect(fakePlayer.setVolume).toHaveBeenLastCalledWith(0.5);
   });
 
-  it('initializes with the calibrated ceiling and clamps a louder existing player', async () => {
-    fakePlayer.getVolume.mockResolvedValue(1);
+  it('applies the persisted volume to the player, within the calibrated ceiling', async () => {
     const user = userEvent.setup();
-    await renderComponent();
+    await renderComponent({ spotify: 80 });
 
-    expect(window.Spotify.Player).toHaveBeenCalledWith(expect.objectContaining({ volume: 0.5 }));
-    await vi.waitFor(() => expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.5));
+    expect(window.Spotify.Player).toHaveBeenCalledWith(expect.objectContaining({ volume: 0.4 }));
+    await vi.waitFor(() => expect(fakePlayer.setVolume).toHaveBeenCalledWith(0.4));
     await user.hover(screen.getByRole('button', { name: 'Mute Spotify' }));
     expect(screen.getByRole('slider', { name: 'Spotify volume' })).toHaveAttribute(
       'aria-valuenow',
-      '100',
+      '80',
     );
+  });
+
+  it('keeps the volume in the mixer', async () => {
+    const user = userEvent.setup();
+    await renderComponent();
+
+    await user.hover(screen.getByRole('button', { name: 'Mute Spotify' }));
+    screen.getByRole('slider', { name: 'Spotify volume' }).focus();
+    await user.keyboard('{ArrowUp}');
+
+    expect(
+      JSON.parse(JSON.parse(localStorage.getItem('band-buddy') ?? '[]')[1].mixer),
+    ).toMatchObject({ spotify: 51 });
   });
 
   it('does not start playback if applying the volume fails', async () => {
@@ -275,7 +294,7 @@ describe('SpotifyPlayer', () => {
         </SpotifyWebPlayerProvider>
       </MockSpotifyProvider>
     );
-    const { rerender } = render(renderTree('abc123'));
+    const { rerender } = render(renderTree('abc123'), { wrapper: StoreProvider });
     await vi.waitFor(() => expect(listeners.ready).toBeDefined());
     emit('ready', { device_id: 'browser-device' });
 
@@ -362,7 +381,7 @@ describe('SpotifyPlayer', () => {
     const phone = { id: 'phone', is_active: false, name: 'Pixel', type: 'Smartphone' };
     const speaker = { id: 'speaker', is_active: true, name: 'Kitchen', type: 'Speaker' };
 
-    it('applies the ceiling before playback, even when the device volume is higher', async () => {
+    it('applies the mixer volume before playback, whatever the device volume is', async () => {
       const user = userEvent.setup();
       const player = await renderRemote({
         devices: [{ ...speaker, volume_percent: 100 }],
@@ -374,13 +393,13 @@ describe('SpotifyPlayer', () => {
       await user.click(screen.getByRole('button', { name: 'Play on Spotify' }));
 
       await vi.waitFor(() => expect(player.startResumePlayback).toHaveBeenCalled());
-      expect(player.setPlaybackVolume).toHaveBeenCalledWith(50, 'speaker');
+      expect(player.setPlaybackVolume).toHaveBeenCalledWith(25, 'speaker');
       expect(player.setPlaybackVolume.mock.invocationCallOrder[0]).toBeLessThan(
         player.startResumePlayback.mock.invocationCallOrder[0],
       );
     });
 
-    it('maps remote slider levels and mute/unmute into the calibrated range', async () => {
+    it('sends remote slider levels and mute/unmute to the device in the calibrated range', async () => {
       const user = userEvent.setup();
       const player = await renderRemote({
         devices: [{ ...speaker, volume_percent: 25 }],
@@ -422,7 +441,7 @@ describe('SpotifyPlayer', () => {
     });
 
     it.each(['resume', 'seek'])(
-      'limits volume before remote %s starts playback',
+      'applies the volume before remote %s starts playback',
       async (action) => {
         const user = userEvent.setup();
         const player = await renderRemote({
@@ -449,7 +468,7 @@ describe('SpotifyPlayer', () => {
         }
 
         await vi.waitFor(() => expect(player.startResumePlayback).toHaveBeenCalled());
-        expect(player.setPlaybackVolume).toHaveBeenCalledWith(50, 'speaker');
+        expect(player.setPlaybackVolume).toHaveBeenCalledWith(25, 'speaker');
         expect(player.setPlaybackVolume.mock.invocationCallOrder[0]).toBeLessThan(
           player.startResumePlayback.mock.invocationCallOrder[0],
         );

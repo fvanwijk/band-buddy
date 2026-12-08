@@ -30,21 +30,26 @@ describe('MetronomeControl', () => {
     createCueEvent({ beat: 3, id: 'cue-1', measure: 2, text: 'Verse' }),
   ];
 
-  const renderComponent = async (props: Partial<MetronomeControlProps> = {}) => {
-    const { persister } = getMockStore();
+  // Everything is silent unless the test turns a channel up in the mixer
+  const silentMixer = {
+    announcement: 0,
+    cue: 0,
+    cueCount: 0,
+    metronome: 50,
+    songCount: 0,
+  };
+
+  const renderComponent = async ({
+    mixer = {},
+    ...props
+  }: Partial<MetronomeControlProps> & { mixer?: Record<string, number> } = {}) => {
+    const { persister, store } = getMockStore();
+    store.setValue('mixer', JSON.stringify({ ...silentMixer, ...mixer }));
     await persister.save();
 
     return render(
       <StoreProvider>
-        <MetronomeControl
-          bpm={120}
-          events={events}
-          isReady
-          isSupported
-          metronomeVolume={50}
-          outputs={[]}
-          {...props}
-        />
+        <MetronomeControl bpm={120} events={events} isReady isSupported outputs={[]} {...props} />
       </StoreProvider>,
     );
   };
@@ -90,7 +95,7 @@ describe('MetronomeControl', () => {
 
   it('speaks the cue before the pre count when starting from it', async () => {
     const user = userEvent.setup();
-    await renderComponent({ preCountVolume: 80 });
+    await renderComponent({ mixer: { cue: 80 } });
 
     await user.pointer({
       keys: '[MouseLeft>]',
@@ -115,16 +120,74 @@ describe('MetronomeControl', () => {
     );
   });
 
-  it('speaks the song title at a fixed volume regardless of the cue volume', async () => {
+  it('speaks the song title at the announcement volume', async () => {
     const user = userEvent.setup();
-    await renderComponent({ preCountVolume: 30, songTitle: 'Superstition' });
+    await renderComponent({ mixer: { announcement: 30, cue: 100 }, songTitle: 'Superstition' });
 
     await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
 
     expect(speakTextMock).toHaveBeenCalledWith(
       'Superstition',
-      expect.objectContaining({ volume: 100 }),
+      expect.objectContaining({ volume: 30 }),
     );
+  });
+
+  it('speaks a cue on the first beat after the song title, before the pre count', async () => {
+    const user = userEvent.setup();
+    await renderComponent({
+      events: [createCueEvent({ text: 'Drums only' })],
+      mixer: { announcement: 40, cue: 100 },
+      songTitle: 'The Trammps medley',
+    });
+
+    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+
+    expect(speakTextMock).toHaveBeenCalledTimes(1);
+    expect(speakTextMock).toHaveBeenLastCalledWith(
+      'The Trammps medley',
+      expect.objectContaining({ volume: 40 }),
+    );
+
+    speakTextMock.mock.lastCall?.[1].onDone();
+
+    expect(speakTextMock).toHaveBeenCalledTimes(2);
+    expect(speakTextMock).toHaveBeenLastCalledWith(
+      'Drums only',
+      expect.objectContaining({ language: 'en', volume: 40 }),
+    );
+    expect(getLastTransportProps()).toMatchObject({ isRunning: false });
+
+    speakTextMock.mock.lastCall?.[1].onDone();
+
+    expect(await screen.findByTitle('Stop metronome')).toBeInTheDocument();
+  });
+
+  it('speaks a cue on the first beat without a song title', async () => {
+    const user = userEvent.setup();
+    await renderComponent({
+      events: [createCueEvent({ text: 'Drums only' })],
+      mixer: { announcement: 40, cue: 100 },
+    });
+
+    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+
+    expect(speakTextMock).toHaveBeenCalledExactlyOnceWith(
+      'Drums only',
+      expect.objectContaining({ language: 'en', volume: 40 }),
+    );
+  });
+
+  it('does not speak a cue on the first beat when the announcement is muted', async () => {
+    const user = userEvent.setup();
+    await renderComponent({
+      events: [createCueEvent({ text: 'Drums only' })],
+      mixer: { announcement: 0, cue: 100 },
+    });
+
+    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+
+    expect(speakTextMock).not.toHaveBeenCalled();
+    expect(await screen.findByTitle('Stop metronome')).toBeInTheDocument();
   });
 
   it('opens the list with the context menu', async () => {

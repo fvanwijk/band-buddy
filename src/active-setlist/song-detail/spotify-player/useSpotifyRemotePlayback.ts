@@ -1,8 +1,8 @@
 import type { Device, PlaybackState, SpotifyApi } from '@spotify/web-api-ts-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useGetMixerVolume, useSetMixerVolume } from '../../../api/useSettings';
 import { useSpotify } from '../../../contexts/SpotifyContext';
-import { fromMediaVolume, toMediaVolume } from '../mediaVolume';
 import { getPlayableTrack } from './getPlayableTrack';
 import {
   type PlaybackSnapshot,
@@ -10,6 +10,7 @@ import {
   getPlaybackErrorMessage,
   isDeviceNotFoundError,
 } from './playbackSnapshot';
+import { toSpotifyVolume } from './spotifyVolume';
 import { useSpotifyDeviceId } from './useSpotifyDeviceId';
 
 const POLL_INTERVAL_MS = 3000;
@@ -25,6 +26,8 @@ const WAKE_UP_DELAY_MS = 500;
 const END_OF_SONG_MARGIN_MS = 300;
 // A song that is paused this close to its end is started again instead of resumed
 const FINISHED_THRESHOLD_MS = 1500;
+// The Web API is rate limited, so a changed volume is only sent once it stopped changing
+const VOLUME_DEBOUNCE_MS = 400;
 
 const toSnapshot = (
   state: PlaybackState | null | undefined,
@@ -72,7 +75,9 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
   const [isAwaitingPlayback, setIsAwaitingPlayback] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(emptySnapshot);
-  const [volumeOverride, setVolumeOverride] = useState<number | null>(null);
+  const setVolume = useSetMixerVolume('spotify');
+  const volume = useGetMixerVolume('spotify');
+  const sentVolumeRef = useRef<number | null>(null);
   const awaitingDeadlineRef = useRef<number | null>(null);
   const ignorePollsUntilRef = useRef(0);
   const isInAlbumContextRef = useRef(false);
@@ -87,7 +92,6 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
   // The Web API reports this field, but the SDK's Device type omits it.
   const isVolumeUnsupported =
     !!targetDevice && 'supports_volume' in targetDevice && targetDevice.supports_volume === false;
-  const volume = volumeOverride ?? fromMediaVolume((targetDevice?.volume_percent ?? 50) / 100);
 
   const stopAwaitingPlayback = useCallback(() => {
     awaitingDeadlineRef.current = null;
@@ -219,7 +223,7 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
               throw new Error('This Spotify device does not support volume control.');
             }
             await sdk?.player.setPlaybackVolume(
-              Math.round(toMediaVolume(volume) * 100),
+              Math.round(toSpotifyVolume(volume) * 100),
               targetDeviceId,
             );
           }
@@ -338,27 +342,32 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
     [runCommand, sdk, snapshot.isCurrentTrack, startTrack],
   );
 
-  const setVolume = useCallback((nextVolume: number) => setVolumeOverride(nextVolume), []);
+  // Volume changes from the mixer or the player are sent to the device once they settle. The
+  // first volume is only sent when playback starts.
+  useEffect(() => {
+    if (!sdk || !targetDeviceId || isVolumeUnsupported) {
+      return undefined;
+    }
+    if (sentVolumeRef.current === null) {
+      sentVolumeRef.current = volume;
+      return undefined;
+    }
+    if (sentVolumeRef.current === volume) {
+      return undefined;
+    }
 
-  // Only sent once the user is done, as the Web API is rate limited
-  const commitVolume = useCallback(
-    async (nextVolume: number) => {
-      if (!targetDeviceId) {
-        return;
-      }
+    const timeoutId = window.setTimeout(() => {
+      sentVolumeRef.current = volume;
+      sdk.player
+        .setPlaybackVolume(Math.round(toSpotifyVolume(volume) * 100), targetDeviceId)
+        .catch((error: unknown) => {
+          console.error('Spotify volume error:', error);
+          setErrorMessage('Could not change the Spotify volume');
+        });
+    }, VOLUME_DEBOUNCE_MS);
 
-      try {
-        await sdk?.player.setPlaybackVolume(
-          Math.round(toMediaVolume(nextVolume) * 100),
-          targetDeviceId,
-        );
-      } catch (error) {
-        console.error('Spotify volume error:', error);
-        setErrorMessage('Could not change the Spotify volume');
-      }
-    },
-    [sdk, targetDeviceId],
-  );
+    return () => window.clearTimeout(timeoutId);
+  }, [isVolumeUnsupported, sdk, targetDeviceId, volume]);
 
   let hint: string | null = null;
   if (!isReady && hasLoadedDevices) {
@@ -368,7 +377,6 @@ export const useSpotifyRemotePlayback = (spotifyId: string, isEnabled: boolean) 
   }
 
   return {
-    commitVolume,
     devices,
     errorMessage,
     hint,

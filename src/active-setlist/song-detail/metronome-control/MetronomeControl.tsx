@@ -3,17 +3,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Output } from 'webmidi';
 
-import { useGetCueOffsetBeats, useGetTtsVoice } from '../../../api/useSettings';
-import { SONG_ANNOUNCEMENT_VOLUME } from '../../../hooks/songAnnouncementVolume';
+import { useGetCueOffsetBeats, useGetMixerVolume, useGetTtsVoice } from '../../../api/useSettings';
 import { speakText } from '../../../hooks/speakText';
 import { useLongPress } from '../../../hooks/useLongPress';
 import { useSequencerTransport } from '../../../hooks/useSequencerTransport';
+import { type SpokenPart, useSpokenParts } from '../../../hooks/useSpokenParts';
 import type { SongLanguage } from '../../../schemas';
 import type { CueEvent, SongEvent } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { CueMenu } from './CueMenu';
 
-const PAUSE_AFTER_ANNOUNCEMENT_MS = 500;
+const isFirstBeat = ({ beat, measure }: CueEvent) => measure === 1 && beat === 1;
+
 const TOP_NAV_HEIGHT_PX = 56;
 
 export type MetronomeControlProps = {
@@ -23,11 +24,9 @@ export type MetronomeControlProps = {
   floatingSlot?: HTMLElement | null;
   isReady: boolean;
   isSupported: boolean;
-  metronomeVolume: number;
   onBeatChange?: (beat: number, measure: number) => void;
   onStop?: () => void;
   outputs: Output[];
-  preCountVolume?: number;
   songLanguage?: SongLanguage;
   songTitle?: string;
   timeSignature?: string;
@@ -39,15 +38,19 @@ export function MetronomeControl({
   floatingSlot,
   isReady,
   isSupported,
-  metronomeVolume,
   onBeatChange,
   onStop,
   outputs,
-  preCountVolume,
   songLanguage,
   songTitle,
   timeSignature,
 }: MetronomeControlProps) {
+  // The volumes are read here, so changing them only renders this control and not the whole page
+  const announcementVolume = useGetMixerVolume('announcement');
+  const cueCountVolume = useGetMixerVolume('cueCount');
+  const cueVolume = useGetMixerVolume('cue');
+  const metronomeVolume = useGetMixerVolume('metronome');
+  const songCountVolume = useGetMixerVolume('songCount');
   const hasBpm = !!bpm;
   const [isMetronomeRunning, setIsMetronomeRunning] = useState(false);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
@@ -56,7 +59,7 @@ export function MetronomeControl({
   const [metronomePulseKey, setMetronomePulseKey] = useState(0);
   const [startPosition, setStartPosition] = useState<{ beat: number; measure: number }>();
   const inlineButtonRef = useRef<HTMLDivElement>(null);
-  const cancelAnnouncementRef = useRef<(() => void) | null>(null);
+  const { cancel: cancelAnnouncement, speak: speakParts } = useSpokenParts();
   const cancelCueRef = useRef<(() => void) | null>(null);
   const ttsVoiceURI = useGetTtsVoice(songLanguage ?? 'en');
   const cueVoiceURI = useGetTtsVoice('en');
@@ -64,7 +67,6 @@ export function MetronomeControl({
 
   useEffect(
     () => () => {
-      cancelAnnouncementRef.current?.();
       cancelCueRef.current?.();
     },
     [],
@@ -114,20 +116,22 @@ export function MetronomeControl({
       language: 'en',
       onDone: () => {},
       voiceURI: cueVoiceURI,
-      volume: preCountVolume ?? 0,
+      volume: cueVolume,
     });
   };
 
   const { currentBeat, currentMeasure } = useSequencerTransport({
     bpm: bpm ?? 0,
+    cueCountVolume: hasBpm ? cueCountVolume : 0,
     cueOffsetBeats,
+    cueVolume: hasBpm ? cueVolume : 0,
     events,
     isRunning: hasBpm && isMetronomeRunning,
     metronomeVolume,
     midiOutput: metronomeOutput,
     onBeatChange,
     onCue: handleCue,
-    preCountVolume: hasBpm ? preCountVolume : 0,
+    songCountVolume: hasBpm ? songCountVolume : 0,
     startPosition,
     timeSignature,
   });
@@ -140,36 +144,15 @@ export function MetronomeControl({
 
   const startMetronome = (position?: { beat: number; measure: number }) => {
     setStartPosition(position);
-    cancelAnnouncementRef.current = null;
     setIsAnnouncing(false);
     setIsMetronomeRunning(true);
     setMetronomePulseKey((key) => key + 1);
   };
 
-  // The pre count starts after the announcement has been spoken
-  const announceAndStart = (
-    text: string,
-    options: {
-      language?: SongLanguage;
-      position?: { beat: number; measure: number };
-      voiceURI?: string;
-      volume: number;
-    },
-  ) => {
+  // The pre count starts after everything has been spoken
+  const announceAndStart = (parts: SpokenPart[], position?: { beat: number; measure: number }) => {
     setIsAnnouncing(true);
-    const cancelSpeech = speakText(text, {
-      language: options.language,
-      onDone: () => {
-        const timeoutId = window.setTimeout(
-          () => startMetronome(options.position),
-          PAUSE_AFTER_ANNOUNCEMENT_MS,
-        );
-        cancelAnnouncementRef.current = () => window.clearTimeout(timeoutId);
-      },
-      voiceURI: options.voiceURI,
-      volume: options.volume,
-    });
-    cancelAnnouncementRef.current ??= cancelSpeech;
+    speakParts(parts, () => startMetronome(position));
   };
 
   const handleCueSelect = (cue: CueEvent) => {
@@ -177,13 +160,12 @@ export function MetronomeControl({
     setIsCueMenuOpen(false);
 
     // Cues are always English
-    if (preCountVolume && preCountVolume > 0) {
-      announceAndStart(cue.text, {
-        language: 'en',
+    const volume = isFirstBeat(cue) ? announcementVolume : cueVolume;
+    if (volume > 0) {
+      announceAndStart(
+        [{ language: 'en', text: cue.text, voiceURI: cueVoiceURI, volume }],
         position,
-        voiceURI: cueVoiceURI,
-        volume: preCountVolume,
-      });
+      );
       return;
     }
 
@@ -196,8 +178,7 @@ export function MetronomeControl({
     }
 
     if (isMetronomeRunning || isAnnouncing) {
-      cancelAnnouncementRef.current?.();
-      cancelAnnouncementRef.current = null;
+      cancelAnnouncement();
       cancelCueRef.current?.();
       cancelCueRef.current = null;
       setIsAnnouncing(false);
@@ -206,12 +187,28 @@ export function MetronomeControl({
       return;
     }
 
-    if (preCountVolume && preCountVolume > 0 && songTitle) {
-      announceAndStart(songTitle, {
+    // A cue on the first beat is spoken right after the song title, before the pre count
+    const firstCue = cues.find(isFirstBeat);
+    const parts: SpokenPart[] = [];
+    if (announcementVolume > 0 && songTitle) {
+      parts.push({
         language: songLanguage,
+        text: songTitle,
         voiceURI: ttsVoiceURI,
-        volume: SONG_ANNOUNCEMENT_VOLUME,
+        volume: announcementVolume,
       });
+    }
+    // It is spoken like the announcement, so it has the same volume
+    if (announcementVolume > 0 && firstCue) {
+      parts.push({
+        language: 'en',
+        text: firstCue.text,
+        voiceURI: cueVoiceURI,
+        volume: announcementVolume,
+      });
+    }
+    if (parts.length > 0) {
+      announceAndStart(parts);
       return;
     }
 

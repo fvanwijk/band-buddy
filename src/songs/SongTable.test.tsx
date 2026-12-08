@@ -17,6 +17,7 @@ describe('SongTable', () => {
       key: 'Ebm',
       title: 'Superstition',
       transpose: 2,
+      transposeLyrics: false,
     }),
   ];
 

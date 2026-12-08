@@ -18,7 +18,6 @@ const SEEK_STEP_MS = 1000;
 
 export const SpotifyPlayer: FC<SpotifyPlayerProps> = ({ durationSeconds, spotifyId }) => {
   const {
-    commitVolume,
     device,
     durationMs,
     errorMessage,
@@ -47,12 +46,7 @@ export const SpotifyPlayer: FC<SpotifyPlayerProps> = ({ durationSeconds, spotify
             selectedId={device.selectedId}
           />
         )}
-        <VolumeControl
-          label="Spotify"
-          onChange={setVolume}
-          onCommit={commitVolume ? (value) => void commitVolume(value) : undefined}
-          volume={volume}
-        />
+        <VolumeControl label="Spotify" onChange={setVolume} volume={volume} />
         <Button
           color="primary"
           disabled={isBusy || !isReady}

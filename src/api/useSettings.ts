@@ -6,16 +6,14 @@ import { detectLocale } from '../config/locales';
 import { DEFAULT_THEME, type ThemeName, applyTheme } from '../config/themes';
 import type { SpeechLanguage } from '../hooks/speechVoices';
 import {
+  type MixerChannel,
   cueOffsetBeatsSchema,
   hasSeenWelcomeSchema,
   hideEmptyTabsSchema,
   localeSchema,
-  metronomeVolumeSchema,
-  preCountVolumeSchema,
+  parseMixer,
   showMidiEventLogPanelSchema,
   showDrawingToolsSchema,
-  showSpotifyPlayerSchema,
-  showYoutubePlayerSchema,
   skipMidiOnSongChangeSchema,
   themeSchema,
   ttsVoiceSchema,
@@ -99,35 +97,26 @@ export function useSetHasSeenWelcome() {
 }
 
 /**
- * Hook to get the metronome volume (0-100)
+ * Hook to get the volume (0-100) of a mixer channel
  */
-export function useGetMetronomeVolume(): number {
-  const volume = useValue('metronomeVolume');
-  const result = metronomeVolumeSchema.safeParse(volume);
-  return result.success ? result.data : 100;
+export function useGetMixerVolume(channel: MixerChannel): number {
+  return parseMixer(useValue('mixer'))[channel];
 }
 
 /**
- * Hook to set the metronome volume
+ * Hook to set the volume (0-100) of a mixer channel
  */
-export function useSetMetronomeVolume() {
-  return useSetValueCallback('metronomeVolume', (volume: number) => volume, []);
-}
+export function useSetMixerVolume(channel: MixerChannel) {
+  const store = useStore();
 
-/**
- * Hook to get the spoken pre count volume (0-100, 0 disables the pre count)
- */
-export function useGetPreCountVolume(): number {
-  const volume = useValue('preCountVolume');
-  const result = preCountVolumeSchema.safeParse(volume);
-  return result.success ? result.data : 100;
-}
-
-/**
- * Hook to set the spoken pre count volume
- */
-export function useSetPreCountVolume() {
-  return useSetValueCallback('preCountVolume', (volume: number) => volume, []);
+  return useCallback(
+    (volume: number) =>
+      store?.setValue(
+        'mixer',
+        JSON.stringify({ ...parseMixer(store.getValue('mixer')), [channel]: volume }),
+      ),
+    [channel, store],
+  );
 }
 
 /**
@@ -204,38 +193,6 @@ export function useGetShowDrawingTools(): boolean {
  */
 export function useSetShowDrawingTools() {
   return useSetValueCallback('showDrawingTools', (show: boolean) => show, []);
-}
-
-/**
- * Hook to get whether the Spotify player is shown on the song detail page
- */
-export function useGetShowSpotifyPlayer(): boolean {
-  const show = useValue('showSpotifyPlayer');
-  const result = showSpotifyPlayerSchema.safeParse(show);
-  return result.success ? result.data : false;
-}
-
-/**
- * Hook to set whether the Spotify player is shown on the song detail page
- */
-export function useSetShowSpotifyPlayer() {
-  return useSetValueCallback('showSpotifyPlayer', (show: boolean) => show, []);
-}
-
-/**
- * Hook to get whether the YouTube player is shown on the song detail page
- */
-export function useGetShowYoutubePlayer(): boolean {
-  const show = useValue('showYoutubePlayer');
-  const result = showYoutubePlayerSchema.safeParse(show);
-  return result.success ? result.data : false;
-}
-
-/**
- * Hook to set whether the YouTube player is shown on the song detail page
- */
-export function useSetShowYoutubePlayer() {
-  return useSetValueCallback('showYoutubePlayer', (show: boolean) => show, []);
 }
 
 /**

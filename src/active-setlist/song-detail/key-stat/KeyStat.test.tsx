@@ -13,8 +13,8 @@ describe('KeyStat', () => {
     return tables.songs['1'].transpose;
   };
 
-  const renderComponent = async (transpose?: number) => {
-    const song = createSong({ id: '1', key: 'F#', transpose });
+  const renderComponent = async (transpose?: number, transposeLyrics = false) => {
+    const song = createSong({ id: '1', key: 'F#', transpose, transposeLyrics });
     const { store, persister } = getMockStore();
     store.setRow('songs', song.id, createSongTable({ key: 'F#', transpose }));
     await persister.save();
@@ -38,6 +38,13 @@ describe('KeyStat', () => {
 
     expect(screen.getByText('F#')).toBeInTheDocument();
     expect(screen.getByText('-1')).toBeInTheDocument();
+  });
+
+  it('renders the transposed key without the transpose when the lyrics are transposed', async () => {
+    await renderComponent(-1, true);
+
+    expect(screen.getByText('F')).toBeInTheDocument();
+    expect(screen.queryByText('-1')).not.toBeInTheDocument();
   });
 
   it('transposes down when dragging down', async () => {

@@ -348,4 +348,41 @@ describe('SongForm', () => {
 
     expect(await screen.findByRole('radio', { name: '🇺🇸 English' })).toBeChecked();
   });
+
+  it('should step the transpose on the details tab and save its value', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderComponent({ initialData: createSong({ transpose: 2 }), onSubmit }, '0');
+
+    const group = await screen.findByRole('group', { name: 'Transpose (semitones)' });
+    expect(group).toHaveTextContent('+2');
+
+    await user.click(screen.getByRole('button', { name: 'Transpose down' }));
+    await user.click(screen.getByRole('button', { name: 'Transpose down' }));
+    await user.click(screen.getByRole('button', { name: 'Transpose down' }));
+    expect(group).toHaveTextContent('-1');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ transpose: -1 }),
+      undefined,
+    );
+  });
+
+  it('should transpose the lyrics by default and save when it is turned off', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderComponent({ initialData: createSong({ transpose: -1 }), onSubmit }, '0');
+
+    const checkbox = await screen.findByRole('checkbox', { name: 'Transpose lyrics' });
+    expect(checkbox).toBeChecked();
+
+    await user.click(checkbox);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ transposeLyrics: false }),
+      undefined,
+    );
+  });
 });

@@ -13,6 +13,7 @@ type SongCardProps = {
   timeSignature?: string;
   title: string;
   transpose?: number;
+  transposeLyrics?: boolean;
 };
 
 export function SongCard({
@@ -24,6 +25,7 @@ export function SongCard({
   timeSignature,
   title,
   transpose,
+  transposeLyrics,
 }: SongCardProps) {
   return (
     <ListItem
@@ -43,6 +45,7 @@ export function SongCard({
         keyNote={keyNote}
         timeSignature={timeSignature}
         transpose={transpose}
+        transposeLyrics={transposeLyrics}
       />
     </ListItem>
   );

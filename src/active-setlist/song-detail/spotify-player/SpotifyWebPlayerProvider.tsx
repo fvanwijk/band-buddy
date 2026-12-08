@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { FC, ReactNode } from 'react';
+import { useStore } from 'tinybase/ui-react';
 
 import { useSpotify } from '../../../contexts/SpotifyContext';
-import { toMediaVolume } from '../mediaVolume';
+import { parseMixer } from '../../../schemas';
 import { loadSpotifySdk } from './loadSpotifySdk';
+import { toSpotifyVolume } from './spotifyVolume';
 
 const PLAYER_NAME = 'BandBuddy';
 const READY_TIMEOUT_MS = 10000;
@@ -40,6 +42,7 @@ export const SpotifyWebPlayerProvider: FC<SpotifyWebPlayerProviderProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isUnsupported, setIsUnsupported] = useState(false);
   const [player, setPlayer] = useState<Spotify.Player | null>(null);
+  const store = useStore();
 
   useEffect(() => {
     if (!sdk || !isEnabled) {
@@ -62,7 +65,8 @@ export const SpotifyWebPlayerProvider: FC<SpotifyWebPlayerProviderProps> = ({
             void sdk.getAccessToken().then((token) => callback(token?.access_token ?? ''));
           },
           name: PLAYER_NAME,
-          volume: toMediaVolume(100),
+          // Only the volume the player starts with, changes are applied by the playback hooks
+          volume: toSpotifyVolume(parseMixer(store?.getValue('mixer')).spotify),
         });
 
         newPlayer.addListener('ready', ({ device_id }) => {
@@ -100,7 +104,7 @@ export const SpotifyWebPlayerProvider: FC<SpotifyWebPlayerProviderProps> = ({
       setDeviceId(null);
       setPlayer(null);
     };
-  }, [isEnabled, sdk]);
+  }, [isEnabled, sdk, store]);
 
   const value = useMemo(
     () => ({ deviceId, errorMessage, isUnsupported, player }),

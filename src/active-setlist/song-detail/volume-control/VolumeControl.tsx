@@ -10,8 +10,6 @@ type VolumeControlProps = {
   label: string;
   // Called continuously while the slider moves
   onChange: (volume: number) => void;
-  // Called once the user is done changing the volume
-  onCommit?: (volume: number) => void;
   // Volume from 0 to 100
   volume: number;
 };
@@ -24,7 +22,7 @@ const VolumeIcon: FC<{ volume: number }> = ({ volume }) => {
   return volume < 50 ? <IconVolume2 className="h-4 w-4" /> : <IconVolume className="h-4 w-4" />;
 };
 
-export const VolumeControl: FC<VolumeControlProps> = ({ label, onChange, onCommit, volume }) => {
+export const VolumeControl: FC<VolumeControlProps> = ({ label, onChange, volume }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerTypeRef = useRef<string | null>(null);
@@ -60,7 +58,6 @@ export const VolumeControl: FC<VolumeControlProps> = ({ label, onChange, onCommi
     }
 
     onChange(nextVolume);
-    onCommit?.(nextVolume);
   };
 
   // A mouse can click to mute, so a long press is only for touch devices
@@ -137,7 +134,6 @@ export const VolumeControl: FC<VolumeControlProps> = ({ label, onChange, onCommi
               max={100}
               min={0}
               onValueChange={([value]) => onChange(value)}
-              onValueCommit={([value]) => onCommit?.(value)}
               orientation="vertical"
               step={1}
               value={[volume]}

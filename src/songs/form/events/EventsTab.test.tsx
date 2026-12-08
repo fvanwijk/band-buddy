@@ -92,6 +92,19 @@ describe('EventsTab', () => {
     ]);
   });
 
+  it('disables the pre count of a cue on the first beat', async () => {
+    await renderComponent({
+      initialEvents: [createCueEvent({ id: 'first' }), createCueEvent({ id: 'later', measure: 3 })],
+    });
+
+    expect(
+      getGroup('Measure 1, beat 1').getByRole('checkbox', { name: 'Pre count' }),
+    ).toBeDisabled();
+    expect(
+      getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Pre count' }),
+    ).toBeEnabled();
+  });
+
   it('adds a tempo change on beat 1 of the second measure with the song tempo', async () => {
     const user = userEvent.setup();
     await renderComponent({ bpm: 90 });

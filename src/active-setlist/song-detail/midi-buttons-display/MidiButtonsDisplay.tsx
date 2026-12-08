@@ -6,6 +6,7 @@ import { Button } from '../../../ui/Button';
 import { EmptyStateBlock } from '../../../ui/empty-state-block/EmptyStateBlock';
 import { cn } from '../../../utils/cn';
 import { MidiInstrumentIndicator } from './midi-instrument-indicator/MidiInstrumentIndicator';
+import { MidiSongChangeIndicator } from './midi-song-change-indicator/MidiSongChangeIndicator';
 import { useMidiButtonFadeOut } from './useMidiButtonFadeOut';
 
 export type MidiButtonsDisplayProps = {
@@ -77,6 +78,11 @@ export function MidiButtonsDisplay({
                       }
                     />
                   ))}
+                </div>
+              )}
+              {event.triggerOnSongChange && (
+                <div className="absolute top-2 right-2">
+                  <MidiSongChangeIndicator />
                 </div>
               )}
             </div>

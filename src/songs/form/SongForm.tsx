@@ -66,6 +66,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
       durationSeconds: initialData?.duration ? initialData.duration % 60 : undefined,
       keyNote: existingNote || undefined,
       keyQuality: existingNote ? existingQuality : undefined,
+      transposeLyrics: initialData?.transposeLyrics ?? true,
     },
   });
 
@@ -133,10 +134,12 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     'spotifyId',
     'timeSignature',
     'title',
+    'transpose',
+    'transposeLyrics',
     'youtubeId',
   ];
   const lyricsFields: (keyof SongFormData)[] = ['lyrics'];
-  const settingsFields: (keyof SongFormData)[] = ['defaultTab', 'transpose'];
+  const settingsFields: (keyof SongFormData)[] = ['defaultTab'];
 
   // Check which tabs have errors
   const hasDetailsErrors = detailsFields.some((field) => !!errors[field]);
@@ -329,7 +332,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
               label: 'Events',
             },
             {
-              content: <SettingsTab errors={errors} register={register} />,
+              content: <SettingsTab register={register} />,
               hasError: hasSettingsErrors,
               id: 'settings',
               label: 'Settings',

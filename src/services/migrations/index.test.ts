@@ -184,6 +184,23 @@ describe('migrateBackup', () => {
     ]);
   });
 
+  it('should migrate the v5 volumes to the v6 mixer', () => {
+    const result = migrateBackup(
+      { tables: {}, values: { metronomeVolume: 60, preCountVolume: 90 }, version: 5 },
+      5,
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.values.metronomeVolume).toBeUndefined();
+    expect(result.values.preCountVolume).toBeUndefined();
+    expect(JSON.parse(result.values.mixer as string)).toEqual({
+      cue: 90,
+      cueCount: 90,
+      metronome: 60,
+      songCount: 90,
+    });
+  });
+
   it('should migrate persisted v1 local data to v2 format', () => {
     const persistedV1 = JSON.stringify([
       {

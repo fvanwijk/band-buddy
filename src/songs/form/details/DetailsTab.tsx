@@ -7,6 +7,7 @@ import {
 } from 'react-hook-form';
 
 import { Card } from '../../../ui/Card';
+import { Checkbox } from '../../../ui/Checkbox';
 import { InputField } from '../../../ui/form/InputField';
 import { RadioGroup } from '../../../ui/form/RadioGroup';
 import { parseSpotifyTrackId } from '../../parseSpotifyTrackId';
@@ -14,6 +15,7 @@ import { parseYoutubeId } from '../../parseYoutubeId';
 import type { SongFormData } from '../SongForm';
 import { timeSignatureOptions } from '../timeSignatureOptions';
 import { KeyPicker } from './key-picker/KeyPicker';
+import { TransposeField } from './TransposeField';
 
 type DetailsTabProps = {
   calculatedMeasures: number | null;
@@ -34,6 +36,7 @@ export const DetailsTab: FC<DetailsTabProps> = ({
     rules: { required: 'Key is required' },
   });
   const { field: keyQuality } = useController({ control, name: 'keyQuality' });
+  const { field: transpose } = useController({ control, name: 'transpose' });
 
   const languageOptions = [
     { label: '🇺🇸 English', value: 'en' },
@@ -67,6 +70,19 @@ export const DetailsTab: FC<DetailsTabProps> = ({
         quality={keyQuality.value}
         required
       />
+      <TransposeField
+        helperText="How many semitones the band plays lower (-) or higher (+) than the key above."
+        label="Transpose (semitones)"
+        onChange={transpose.onChange}
+        value={transpose.value ?? 0}
+      />
+      <div>
+        <Checkbox label="Transpose lyrics" {...register('transposeLyrics')} />
+        <p className="mt-1 text-xs text-slate-500">
+          On: the lyrics show the chords of the transposed key. Off: the lyrics stay in the key
+          above, so use the transpose function of your instrument.
+        </p>
+      </div>
       <RadioGroup
         error={errors.timeSignature}
         label="Time signature"

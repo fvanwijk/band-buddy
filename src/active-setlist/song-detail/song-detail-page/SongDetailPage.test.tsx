@@ -36,8 +36,6 @@ describe('SongDetailPage', () => {
     songCells = {},
     hideEmptyTabs = false,
     isSupported = true,
-    showSpotifyPlayer = false,
-    showYoutubePlayer = false,
     skipMidiOnSongChange = false,
     tab,
     triggerState,
@@ -48,8 +46,6 @@ describe('SongDetailPage', () => {
     defaultTab?: 'lyrics' | 'midi' | 'text-notes' | 'sheet-music';
     hideEmptyTabs?: boolean;
     isSupported?: boolean;
-    showSpotifyPlayer?: boolean;
-    showYoutubePlayer?: boolean;
     skipMidiOnSongChange?: boolean;
     songCells?: Record<string, string>;
     tab?: string;
@@ -95,12 +91,6 @@ describe('SongDetailPage', () => {
       );
       store.setPartialRow('songs', '0', { midiEvents: JSON.stringify(midiEvents) });
     }
-    if (showSpotifyPlayer) {
-      store.setValue('showSpotifyPlayer', true);
-    }
-    if (showYoutubePlayer) {
-      store.setValue('showYoutubePlayer', true);
-    }
     if (skipMidiOnSongChange) {
       store.setValue('skipMidiOnSongChange', true);
     }
@@ -144,41 +134,27 @@ describe('SongDetailPage', () => {
     expect(screen.getByRole('link', { name: 'September' })).toHaveAttribute('href', '/play/0/1');
   });
 
-  it('does not render the Spotify player by default', async () => {
+  it('renders the Spotify player when the song has a Spotify ID', async () => {
     await renderComponent();
-
-    expect(await screen.findByText('Bohemian Rhapsody')).toBeInTheDocument();
-    expect(screen.queryByRole('slider', { name: 'Song progress' })).not.toBeInTheDocument();
-  });
-
-  it('renders the Spotify player when enabled and the song has a Spotify ID', async () => {
-    await renderComponent({ showSpotifyPlayer: true });
 
     expect(await screen.findByRole('slider', { name: 'Song progress' })).toBeInTheDocument();
   });
 
-  it('does not render the YouTube player by default', async () => {
+  it('renders the YouTube player when the song has a YouTube ID', async () => {
     await renderComponent({ songCells: { youtubeId: 'dQw4w9WgXcQ' } });
-
-    expect(await screen.findByText('Bohemian Rhapsody')).toBeInTheDocument();
-    expect(screen.queryByRole('slider', { name: 'YouTube progress' })).not.toBeInTheDocument();
-  });
-
-  it('renders the YouTube player when enabled and the song has a YouTube ID', async () => {
-    await renderComponent({ showYoutubePlayer: true, songCells: { youtubeId: 'dQw4w9WgXcQ' } });
 
     expect(await screen.findByRole('slider', { name: 'YouTube progress' })).toBeInTheDocument();
   });
 
   it('does not render the YouTube player for a song without a YouTube ID', async () => {
-    await renderComponent({ showYoutubePlayer: true });
+    await renderComponent();
 
     expect(await screen.findByText('Bohemian Rhapsody')).toBeInTheDocument();
     expect(screen.queryByRole('slider', { name: 'YouTube progress' })).not.toBeInTheDocument();
   });
 
   it('does not render the Spotify player for a song without a Spotify ID', async () => {
-    await renderComponent({ clearedSongCells: ['spotifyId'], showSpotifyPlayer: true });
+    await renderComponent({ clearedSongCells: ['spotifyId'] });
 
     expect(await screen.findByText('Bohemian Rhapsody')).toBeInTheDocument();
     expect(screen.queryByRole('slider', { name: 'Song progress' })).not.toBeInTheDocument();

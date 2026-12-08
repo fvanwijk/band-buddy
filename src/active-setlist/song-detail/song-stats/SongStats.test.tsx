@@ -71,6 +71,7 @@ describe('SongStats', () => {
       ...baseSong,
       key: 'C',
       transpose: 2,
+      transposeLyrics: false,
     };
 
     await renderComponent(song);
@@ -84,6 +85,7 @@ describe('SongStats', () => {
       ...baseSong,
       key: 'D',
       transpose: -3,
+      transposeLyrics: false,
     };
 
     await renderComponent(song);

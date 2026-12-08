@@ -30,7 +30,13 @@ type ClickOutput = {
   position?: SongPosition;
   type: 'click';
 };
-type CountWordOutput = { isAccented?: boolean; type: 'countWord'; word: PreCountWord };
+type CountWordOutput = {
+  isAccented?: boolean;
+  /** The pre count before the song, or a count-in during the song */
+  source: 'cue' | 'song';
+  type: 'countWord';
+  word: PreCountWord;
+};
 type CueOutput = { text: string; type: 'cue' };
 
 type TransportOutputBody = ClickOutput | CountWordOutput | CueOutput;
@@ -218,6 +224,7 @@ export const createSongTransport = ({
                     ...(subdivisionsPerBeat > 1
                       ? { isAccented: beat % subdivisionsPerBeat === 0 }
                       : {}),
+                    source: 'song' as const,
                     type: 'countWord' as const,
                     word,
                   },
@@ -233,7 +240,8 @@ export const createSongTransport = ({
   const cueEventsBySegment = new Map<SongSegment, TrackEvent[]>();
   if (isSpokenEnabled) {
     for (const event of events) {
-      if (event.type !== 'cue') {
+      // A cue on the very first beat is spoken before the pre count, so it isn't part of the song
+      if (event.type !== 'cue' || (event.measure === 1 && event.beat === 1)) {
         continue;
       }
 
@@ -268,6 +276,7 @@ export const createSongTransport = ({
               ...(subdivisionsPerBeat > 1
                 ? { isAccented: countIndex % subdivisionsPerBeat === 0 }
                 : {}),
+              source: 'cue',
               type: 'countWord',
               word,
             });
@@ -329,6 +338,7 @@ export const createSongTransport = ({
           extraEvents: countIn.words.map(({ beatIndex, isAccented, word }) => ({
             output: {
               ...(isAccented !== undefined ? { isAccented } : {}),
+              source: 'cue',
               type: 'countWord',
               word,
             },

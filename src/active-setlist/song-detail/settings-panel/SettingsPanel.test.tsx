@@ -2,10 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { MidiEventLogProvider } from '../../../contexts/MidiEventLogContext';
 import { createSong, createSongTable } from '../../../mocks/songs';
 import { StoreProvider } from '../../../store/StoreProvider';
-import { MockSpotifyProvider, getMockStore } from '../../../testUtils';
+import { getMockStore } from '../../../testUtils';
 import type { Song } from '../../../types';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -18,9 +17,8 @@ describe('SettingsPanel', () => {
     transpose: 2,
   });
 
-  const renderComponent = async (song: Song, { isSpotifyConnected = false } = {}) => {
+  const renderComponent = async (song: Song) => {
     const { store, persister } = getMockStore();
-    store.setValue('metronomeVolume', 50);
     store.setValue('showDrawingTools', true);
     store.setRow(
       'songs',
@@ -39,13 +37,7 @@ describe('SettingsPanel', () => {
     await persister.save();
 
     render(<SettingsPanel onZoomChange={() => {}} song={song} zoom={1} />, {
-      wrapper: ({ children }) => (
-        <StoreProvider>
-          <MockSpotifyProvider isAuthenticated={isSpotifyConnected}>
-            <MidiEventLogProvider>{children}</MidiEventLogProvider>
-          </MockSpotifyProvider>
-        </StoreProvider>
-      ),
+      wrapper: StoreProvider,
     });
     await screen.findByTitle('Settings');
   };
@@ -80,23 +72,9 @@ describe('SettingsPanel', () => {
 
     await user.click(screen.getByTitle('Settings'));
 
-    expect(screen.getByRole('button', { name: 'Transpose down' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Transpose up' })).toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: 'Metronome volume' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Transpose up' })).not.toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Zoom' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Show drawing tools' })).toBeChecked();
-  });
-
-  it('updates transpose when transpose panel triggers a change', async () => {
-    const user = userEvent.setup();
-    await renderComponent(songWithAllSettings);
-
-    await user.click(screen.getByTitle('Settings'));
-    await user.click(screen.getByRole('button', { name: 'Transpose up' }));
-
-    await waitFor(() => {
-      expect(getPersistedStore()).toContain('"transpose":3');
-    });
   });
 
   it('updates drawing tools setting when checkbox is toggled', async () => {
@@ -108,18 +86,6 @@ describe('SettingsPanel', () => {
 
     await waitFor(() => {
       expect(getPersistedStore()).toContain('"showDrawingTools":false');
-    });
-  });
-
-  it('updates skip MIDI on song change setting when checkbox is toggled', async () => {
-    const user = userEvent.setup();
-    await renderComponent(songWithAllSettings);
-
-    await user.click(screen.getByTitle('Settings'));
-    await user.click(screen.getByRole('checkbox', { name: 'Skip MIDI on song change' }));
-
-    await waitFor(() => {
-      expect(getPersistedStore()).toContain('"skipMidiOnSongChange":true');
     });
   });
 
@@ -157,44 +123,5 @@ describe('SettingsPanel', () => {
     await user.click(screen.getByTitle('Settings'));
 
     expect(screen.getByRole('combobox', { name: 'Default tab' })).toHaveValue('auto');
-  });
-
-  it('hides the Spotify player setting without a Spotify connection', async () => {
-    const user = userEvent.setup();
-    await renderComponent(songWithAllSettings);
-
-    await user.click(screen.getByTitle('Settings'));
-
-    expect(screen.queryByRole('checkbox', { name: 'Show Spotify player' })).not.toBeInTheDocument();
-  });
-
-  it('toggles the Spotify player setting with a Spotify connection', async () => {
-    const user = userEvent.setup();
-    await renderComponent(songWithAllSettings, { isSpotifyConnected: true });
-
-    await user.click(screen.getByTitle('Settings'));
-    const checkbox = screen.getByRole('checkbox', { name: 'Show Spotify player' });
-    expect(checkbox).not.toBeChecked();
-
-    await user.click(checkbox);
-
-    await waitFor(() => {
-      expect(getPersistedStore()).toContain('"showSpotifyPlayer":true');
-    });
-  });
-
-  it('toggles the YouTube player setting', async () => {
-    const user = userEvent.setup();
-    await renderComponent(songWithAllSettings);
-
-    await user.click(screen.getByTitle('Settings'));
-    const checkbox = screen.getByRole('checkbox', { name: 'Show YouTube player' });
-    expect(checkbox).not.toBeChecked();
-
-    await user.click(checkbox);
-
-    await waitFor(() => {
-      expect(getPersistedStore()).toContain('"showYoutubePlayer":true');
-    });
   });
 });

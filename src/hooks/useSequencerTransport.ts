@@ -31,11 +31,15 @@ export interface UseSequencerTransportProps {
   midiNote?: number;
   /** Metronome volume (0-100, default 100) */
   metronomeVolume?: number;
+  /** Volume (0-100) of the spoken count-ins during the song */
+  cueCountVolume?: number;
+  /** Volume (0-100) of the cues, which are spoken by `onCue` */
+  cueVolume?: number;
   /**
-   * Volume (0-100) of the spoken pre count before the song and count-ins and cues during it;
-   * 0 disables them
+   * Volume (0-100) of the spoken pre count before the song. The song only has a pre count and
+   * cues when at least one of the spoken volumes is above 0.
    */
-  preCountVolume?: number;
+  songCountVolume?: number;
   /** Callback when beat changes */
   onBeatChange?: (beat: number, measure: number) => void;
   /** Callback to speak the text of a cue, called slightly before the cue's beat */
@@ -82,14 +86,16 @@ const IMMEDIATE_THRESHOLD_MS = 10;
  */
 export function useSequencerTransport({
   bpm,
+  cueCountVolume = 0,
   cueOffsetBeats = 0,
+  cueVolume = 0,
   events,
   isRunning,
   midiChannel = DEFAULT_MIDI_CHANNEL,
   midiNote = DEFAULT_MIDI_NOTE,
   metronomeVolume = 100,
   midiOutput,
-  preCountVolume = 0,
+  songCountVolume = 0,
   startPosition,
   timeSignature,
   onBeatChange,
@@ -106,7 +112,11 @@ export function useSequencerTransport({
   const safeChannel = Math.max(1, Math.min(16, Math.round(midiChannel)));
   const safeNote = Math.max(0, Math.min(127, Math.round(midiNote)));
   const safeVolume = Math.max(0, Math.min(100, Math.round(metronomeVolume)));
-  const safePreCountVolume = Math.max(0, Math.min(100, Math.round(preCountVolume)));
+  const toSafeVolume = (volume: number) => Math.max(0, Math.min(100, Math.round(volume)));
+  const safeCueCountVolume = toSafeVolume(cueCountVolume);
+  const safeCueVolume = toSafeVolume(cueVolume);
+  const safeSongCountVolume = toSafeVolume(songCountVolume);
+  const isSpokenEnabled = safeCueCountVolume + safeCueVolume + safeSongCountVolume > 0;
 
   const clearPendingTimeouts = useCallback(() => {
     for (const timeoutId of pendingTimeoutsRef.current) {
@@ -132,10 +142,11 @@ export function useSequencerTransport({
   }, []);
 
   const playPreCountWord = useCallback(
-    (word: PreCountWord, delayMs: number, isAccented?: boolean) => {
+    (word: PreCountWord, delayMs: number, source: 'cue' | 'song', isAccented?: boolean) => {
       const buffer = preCountBuffersRef.current?.[word];
       const ctx = audioContextRef.current;
-      if (!buffer || !ctx || safePreCountVolume <= 0) {
+      const volume = source === 'cue' ? safeCueCountVolume : safeSongCountVolume;
+      if (!buffer || !ctx || volume <= 0) {
         return;
       }
 
@@ -143,7 +154,7 @@ export function useSequencerTransport({
         const source = ctx.createBufferSource();
         const gain = ctx.createGain();
         source.buffer = buffer;
-        gain.gain.value = (safePreCountVolume / 100) * (isAccented === false ? 0.6 : 1);
+        gain.gain.value = (volume / 100) * (isAccented === false ? 0.6 : 1);
         source.connect(gain);
         gain.connect(ctx.destination);
         source.start(ctx.currentTime + delayMs / 1000);
@@ -151,7 +162,7 @@ export function useSequencerTransport({
         console.error('Failed to play pre count word', { error });
       }
     },
-    [safePreCountVolume],
+    [safeCueCountVolume, safeSongCountVolume],
   );
 
   // Send MIDI note event and play audio click
@@ -289,24 +300,26 @@ export function useSequencerTransport({
   const latestRef = useRef({
     bpm: safeBpm,
     cueOffsetBeats,
+    cueVolume: safeCueVolume,
     events,
+    isSpokenEnabled,
     onBeatChange,
     onCue,
     playClick,
     playPreCountWord,
-    preCountVolume: safePreCountVolume,
     startPosition,
     timeSignature,
   });
   latestRef.current = {
     bpm: safeBpm,
     cueOffsetBeats,
+    cueVolume: safeCueVolume,
     events,
+    isSpokenEnabled,
     onBeatChange,
     onCue,
     playClick,
     playPreCountWord,
-    preCountVolume: safePreCountVolume,
     startPosition,
     timeSignature,
   };
@@ -328,10 +341,15 @@ export function useSequencerTransport({
           break;
         }
         case 'countWord':
-          latestRef.current.playPreCountWord(output.word, delayMs, output.isAccented);
+          latestRef.current.playPreCountWord(
+            output.word,
+            delayMs,
+            output.source,
+            output.isAccented,
+          );
           break;
         case 'cue':
-          if (latestRef.current.preCountVolume > 0) {
+          if (latestRef.current.cueVolume > 0) {
             runAfter(() => latestRef.current.onCue?.(output.text), delayMs - CUE_LEAD_MS);
           }
           break;
@@ -341,7 +359,7 @@ export function useSequencerTransport({
   );
 
   useEffect(() => {
-    if (preCountVolume <= 0) {
+    if (!isSpokenEnabled) {
       return;
     }
 
@@ -357,7 +375,7 @@ export function useSequencerTransport({
       .catch((error: unknown) => {
         console.error('Failed to load pre count samples', { error });
       });
-  }, [preCountVolume]);
+  }, [isSpokenEnabled]);
 
   // One run of the metronome, from start to stop
   useEffect(() => {
@@ -372,7 +390,7 @@ export function useSequencerTransport({
     const transport = createSongTransport({
       cueOffsetBeats: latest.cueOffsetBeats,
       events: latest.events,
-      isSpokenEnabled: latest.preCountVolume > 0,
+      isSpokenEnabled: latest.isSpokenEnabled,
       map: buildSongMap({
         bpm: latest.bpm,
         events: latest.events,

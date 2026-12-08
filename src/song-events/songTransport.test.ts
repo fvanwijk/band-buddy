@@ -250,7 +250,7 @@ describe('createSongTransport', () => {
     expect(clicks[1].timestamp).toBeCloseTo(8600, 5);
   });
 
-  it('speaks cues on their measure and beat', () => {
+  it('speaks cues on their measure and beat, except a cue on the first beat', () => {
     const outputs = run({
       events: [
         ...sixtyToHundred,
@@ -265,7 +265,6 @@ describe('createSongTransport', () => {
         output.type === 'cue' ? [[Math.round(output.timestamp), output.text]] : [],
       ),
     ).toEqual([
-      [8000, 'Go'],
       [8000 + 6000, 'Verse'],
       [8000 + 8600, 'Faster'],
     ]);

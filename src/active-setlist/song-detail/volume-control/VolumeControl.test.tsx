@@ -7,10 +7,9 @@ import { VolumeControl } from './VolumeControl';
 describe('VolumeControl', () => {
   const renderComponent = (volume = 80) => {
     const onChange = vi.fn();
-    const onCommit = vi.fn();
-    render(<VolumeControl label="Test" onChange={onChange} onCommit={onCommit} volume={volume} />);
+    render(<VolumeControl label="Test" onChange={onChange} volume={volume} />);
 
-    return { onChange, onCommit };
+    return { onChange };
   };
 
   it('opens the slider when hovering with a mouse', async () => {
@@ -33,12 +32,11 @@ describe('VolumeControl', () => {
 
   it('mutes and restores the volume when clicking with a mouse', async () => {
     const user = userEvent.setup();
-    const { onChange, onCommit } = renderComponent();
+    const { onChange } = renderComponent();
 
     await user.click(screen.getByRole('button', { name: 'Mute Test' }));
 
     expect(onChange).toHaveBeenCalledWith(0);
-    expect(onCommit).toHaveBeenCalledWith(0);
   });
 
   it('restores the previous volume when unmuting', async () => {
@@ -70,7 +68,7 @@ describe('VolumeControl', () => {
 
   it('mutes with a long press on a touch device', async () => {
     const user = userEvent.setup();
-    const { onChange, onCommit } = renderComponent();
+    const { onChange } = renderComponent();
     const button = screen.getByRole('button', { name: 'Mute Test' });
 
     await user.pointer({ keys: '[TouchA>]', target: button });
@@ -80,7 +78,6 @@ describe('VolumeControl', () => {
     await user.pointer({ keys: '[/TouchA]', target: button });
 
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onCommit).toHaveBeenCalledWith(0);
     expect(screen.queryByRole('slider', { name: 'Test volume' })).not.toBeInTheDocument();
   });
 });

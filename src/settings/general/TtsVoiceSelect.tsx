@@ -2,8 +2,7 @@ import { IconPlayerPlayFilled } from '@tabler/icons-react';
 import { useEffect, useId, useRef } from 'react';
 import type { FC } from 'react';
 
-import { useGetTtsVoice, useSetTtsVoice } from '../../api/useSettings';
-import { SONG_ANNOUNCEMENT_VOLUME } from '../../hooks/songAnnouncementVolume';
+import { useGetMixerVolume, useGetTtsVoice, useSetTtsVoice } from '../../api/useSettings';
 import { speakText } from '../../hooks/speakText';
 import { type SpeechLanguage, resolveVoice, useSpeechVoices } from '../../hooks/speechVoices';
 import { Button } from '../../ui/Button';
@@ -23,6 +22,7 @@ type TtsVoiceSelectProps = {
 export const TtsVoiceSelect: FC<TtsVoiceSelectProps> = ({ label, language }) => {
   const voices = useSpeechVoices(language);
   const selectedVoiceURI = useGetTtsVoice(language);
+  const announcementVolume = useGetMixerVolume('announcement');
   const setVoice = useSetTtsVoice(language);
   const selectId = useId();
   const cancelSpeechRef = useRef<(() => void) | null>(null);
@@ -37,7 +37,7 @@ export const TtsVoiceSelect: FC<TtsVoiceSelectProps> = ({ label, language }) => 
         cancelSpeechRef.current = null;
       },
       voiceURI: selectedVoiceURI,
-      volume: SONG_ANNOUNCEMENT_VOLUME,
+      volume: announcementVolume,
     });
   };
 

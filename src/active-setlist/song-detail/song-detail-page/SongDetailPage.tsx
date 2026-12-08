@@ -4,19 +4,13 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useGetInstruments } from '../../../api/useInstruments';
 import { useGetSetlist } from '../../../api/useSetlist';
-import {
-  useGetHideEmptyTabs,
-  useGetMetronomeVolume,
-  useGetPreCountVolume,
-  useGetShowSpotifyPlayer,
-  useGetShowYoutubePlayer,
-  useGetSkipMidiOnSongChange,
-} from '../../../api/useSettings';
+import { useGetHideEmptyTabs, useGetSkipMidiOnSongChange } from '../../../api/useSettings';
 import { useGetSongs } from '../../../api/useSong';
 import { useSpotify } from '../../../contexts/SpotifyContext';
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
 import { songDetailTabSchema } from '../../../schemas';
+import { isLyricsTransposed } from '../../../songs/getDisplayedKey';
 import { songHasTextNotes } from '../../../songs/songContent';
 import type { MidiEvent } from '../../../types';
 import { Button } from '../../../ui/Button';
@@ -31,6 +25,8 @@ import { LyricsBlock } from '../lyrics/LyricsBlock';
 import { FloatingMetronomeSlotContext } from '../metronome-control/floatingMetronomeSlot';
 import { MetronomeControl } from '../metronome-control/MetronomeControl';
 import { MidiButtonsDisplay } from '../midi-buttons-display/MidiButtonsDisplay';
+import { MidiSettings } from '../midi-settings/MidiSettings';
+import { MixerButton } from '../mixer-button/MixerButton';
 import { SettingsPanel } from '../settings-panel/SettingsPanel';
 import { SheetMusicTab } from '../sheet-music-tab/SheetMusicTab';
 import { SongStats } from '../song-stats/SongStats';
@@ -53,10 +49,6 @@ export function SongDetailPage() {
   const setlist = useGetSetlist(setlistId!);
   const instruments = useGetInstruments();
   const hideEmptyTabs = useGetHideEmptyTabs();
-  const metronomeVolume = useGetMetronomeVolume();
-  const preCountVolume = useGetPreCountVolume();
-  const showSpotifyPlayer = useGetShowSpotifyPlayer();
-  const showYoutubePlayer = useGetShowYoutubePlayer();
   const skipMidiOnSongChange = useGetSkipMidiOnSongChange();
   const { isAuthenticated: isSpotifyConnected } = useSpotify();
   const songs = useGetSongs();
@@ -266,9 +258,9 @@ export function SongDetailPage() {
   };
 
   const spotifyId = currentSong.spotifyId;
-  const isSpotifyPlayerVisible = showSpotifyPlayer && isSpotifyConnected && !!spotifyId;
+  const isSpotifyPlayerVisible = isSpotifyConnected && !!spotifyId;
   const youtubeId = currentSong.youtubeId;
-  const isYoutubePlayerVisible = showYoutubePlayer && !!youtubeId;
+  const isYoutubePlayerVisible = !!youtubeId;
   // Every player adds 52px (3.25rem) at the bottom; classes are listed in full for Tailwind
   const visiblePlayerCount = (isSpotifyPlayerVisible ? 1 : 0) + (isYoutubePlayerVisible ? 1 : 0);
   const textNotesHeightClass = [
@@ -291,7 +283,7 @@ export function SongDetailPage() {
             <LyricsBlock
               lyrics={currentSong.lyrics}
               songKey={currentSong.key}
-              transpose={currentSong.transpose}
+              transpose={isLyricsTransposed(currentSong) ? currentSong.transpose : 0}
             />
           </DrawingOverlay>
         ) : (
@@ -325,14 +317,17 @@ export function SongDetailPage() {
     },
     {
       content: (
-        <MidiButtonsDisplay
-          highlightedMidiEventId={highlightedMidiEventId}
-          instruments={instruments}
-          isDisabled={isMidiButtonDisabled}
-          isInstrumentOnline={isInstrumentOnline}
-          midiEvents={currentSong.midiEvents}
-          onTriggerEvent={handleTriggerMidiEvent}
-        />
+        <div className="space-y-6">
+          <MidiButtonsDisplay
+            highlightedMidiEventId={highlightedMidiEventId}
+            instruments={instruments}
+            isDisabled={isMidiButtonDisabled}
+            isInstrumentOnline={isInstrumentOnline}
+            midiEvents={currentSong.midiEvents}
+            onTriggerEvent={handleTriggerMidiEvent}
+          />
+          <MidiSettings />
+        </div>
       ),
       hasData: hasMidiEvents,
       id: 'midi',
@@ -349,18 +344,17 @@ export function SongDetailPage() {
         floatingSlot={toolbarSlot ?? fallbackSlot}
         isReady={isReady}
         isSupported={isSupported}
-        metronomeVolume={metronomeVolume}
         onBeatChange={handleAutoTriggerMidiEvents}
         onStop={() => {
           lastAutoTriggerPositionRef.current = null;
         }}
         outputs={outputs}
-        preCountVolume={preCountVolume}
         songLanguage={currentSong.language}
         songTitle={currentSong.title}
         timeSignature={currentSong.timeSignature}
       />
       <SongStats song={currentSong} />
+      <MixerButton />
       <SettingsPanel onZoomChange={setZoom} song={currentSong} zoom={zoom} />
       <EditButton
         to={`/songs/edit/${currentSongId}/${selectedTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}

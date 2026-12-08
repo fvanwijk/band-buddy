@@ -1,21 +1,26 @@
 import { FormattedDuration } from '../active-setlist/FormattedDuration';
+import { getDisplayedKey } from './getDisplayedKey';
 
 type SongMetadataProps = {
   duration?: number;
   keyNote?: string;
-  transpose?: number;
   timeSignature?: string;
+  transpose?: number;
+  transposeLyrics?: boolean;
 };
 
-export const formatTranspose = (transpose: number) =>
-  transpose > 0 ? `+${transpose}` : `${transpose}`;
-
-export function SongMetadata({ duration, keyNote, timeSignature, transpose }: SongMetadataProps) {
-  const transposeLabel = transpose ? formatTranspose(transpose) : null;
+export function SongMetadata({
+  duration,
+  keyNote,
+  timeSignature,
+  transpose,
+  transposeLyrics,
+}: SongMetadataProps) {
+  const { key, transposeLabel } = getDisplayedKey({ key: keyNote, transpose, transposeLyrics });
   const metadataParts = [
-    keyNote ? (
+    key ? (
       <span>
-        {keyNote}
+        {key}
         {transposeLabel && (
           <span className="ml-0.5 font-medium text-brand-200">{transposeLabel}</span>
         )}

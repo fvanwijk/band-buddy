@@ -25,7 +25,12 @@ describe('SongRow', () => {
   it('shows transpose indicator when transpose is non-zero', () => {
     render(
       <ul>
-        <SongRow index={1} setlistId="2" setlistSongId="abc" song={createSong({ transpose: 2 })} />
+        <SongRow
+          index={1}
+          setlistId="2"
+          setlistSongId="abc"
+          song={createSong({ transpose: 2, transposeLyrics: false })}
+        />
       </ul>,
       { wrapper: MockRouteProvider },
     );
@@ -33,10 +38,32 @@ describe('SongRow', () => {
     expect(screen.getAllByText('+2').length).toBeGreaterThan(0);
   });
 
+  it('shows the transposed key instead of the transpose when the lyrics are transposed', () => {
+    render(
+      <ul>
+        <SongRow
+          index={1}
+          setlistId="2"
+          setlistSongId="abc"
+          song={createSong({ key: 'C', transpose: -1, transposeLyrics: true })}
+        />
+      </ul>,
+      { wrapper: MockRouteProvider },
+    );
+
+    expect(screen.getAllByText('B').length).toBeGreaterThan(0);
+    expect(screen.queryByText('-1')).toBeNull();
+  });
+
   it('shows negative transpose indicator', () => {
     render(
       <ul>
-        <SongRow index={1} setlistId="2" setlistSongId="abc" song={createSong({ transpose: -3 })} />
+        <SongRow
+          index={1}
+          setlistId="2"
+          setlistSongId="abc"
+          song={createSong({ transpose: -3, transposeLyrics: false })}
+        />
       </ul>,
       { wrapper: MockRouteProvider },
     );

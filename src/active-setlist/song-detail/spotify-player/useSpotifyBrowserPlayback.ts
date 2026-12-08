@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useGetMixerVolume, useSetMixerVolume } from '../../../api/useSettings';
 import { useSpotify } from '../../../contexts/SpotifyContext';
-import { fromMediaVolume, toMediaVolume } from '../mediaVolume';
 import { getPlayableTrack } from './getPlayableTrack';
 import {
   type PlaybackSnapshot,
@@ -9,6 +9,7 @@ import {
   getPlaybackErrorMessage,
   isDeviceNotFoundError,
 } from './playbackSnapshot';
+import { toSpotifyVolume } from './spotifyVolume';
 import { useSpotifyWebPlayer } from './SpotifyWebPlayerProvider';
 
 const toSnapshot = (state: Spotify.PlaybackState | null, spotifyId: string): PlaybackSnapshot => {
@@ -44,7 +45,8 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
   const [commandErrorMessage, setCommandErrorMessage] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(emptySnapshot);
-  const [volume, setVolumeState] = useState(100);
+  const setVolume = useSetMixerVolume('spotify');
+  const volume = useGetMixerVolume('spotify');
   const spotifyIdRef = useRef(spotifyId);
 
   useEffect(() => {
@@ -71,40 +73,13 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
     });
   }, [player, spotifyId]);
 
-  // The player outlives the page, so its volume may have been changed before this mounts
+  // The player outlives the page, so it may still have the volume of an earlier song
   useEffect(() => {
-    let isCancelled = false;
-    void player
-      ?.getVolume()
-      .then(async (value) => {
-        if (isCancelled) {
-          return;
-        }
-        const nextVolume = fromMediaVolume(value);
-        setVolumeState(nextVolume);
-        if (value > toMediaVolume(100)) {
-          await player.setVolume(toMediaVolume(nextVolume));
-        }
-      })
-      .catch((error: unknown) => {
-        console.error('Spotify volume error:', error);
-        setCommandErrorMessage('Could not synchronize the Spotify volume');
-      });
-    return () => {
-      isCancelled = true;
-    };
-  }, [player]);
-
-  const setVolume = useCallback(
-    (nextVolume: number) => {
-      setVolumeState(nextVolume);
-      void player?.setVolume(toMediaVolume(nextVolume)).catch((error: unknown) => {
-        console.error('Spotify volume error:', error);
-        setCommandErrorMessage('Could not change the Spotify volume');
-      });
-    },
-    [player],
-  );
+    void player?.setVolume(toSpotifyVolume(volume)).catch((error: unknown) => {
+      console.error('Spotify volume error:', error);
+      setCommandErrorMessage('Could not change the Spotify volume');
+    });
+  }, [player, volume]);
 
   const runCommand = useCallback(
     async (
@@ -122,7 +97,7 @@ export const useSpotifyBrowserPlayback = (spotifyId: string) => {
         // Browsers only allow audio after a user gesture, so this must run from the click handler
         await player.activateElement();
         if (shouldApplyVolume) {
-          await player.setVolume(toMediaVolume(volume));
+          await player.setVolume(toSpotifyVolume(volume));
         }
         await command(player);
       } catch (error) {

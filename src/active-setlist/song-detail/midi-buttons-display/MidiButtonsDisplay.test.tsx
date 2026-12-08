@@ -32,6 +32,17 @@ describe('MidiButtonsDisplay', () => {
     expect(screen.getByRole('button', { name: 'Organ' })).toBeInTheDocument();
   });
 
+  it('marks the buttons that are sent when the song is selected', () => {
+    renderComponent({
+      midiEvents: [
+        createMidiEvent({ id: '1', label: 'Piano', triggerOnSongChange: true }),
+        createMidiEvent({ id: '2', label: 'EP' }),
+      ],
+    });
+
+    expect(screen.getAllByRole('img', { name: 'Sent when this song is selected' })).toHaveLength(1);
+  });
+
   it('triggers onTriggerEvent callback when button is clicked', async () => {
     const user = userEvent.setup();
     const onTriggerEvent = vi.fn();

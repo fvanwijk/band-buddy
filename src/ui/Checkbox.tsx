@@ -9,7 +9,12 @@ type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
 
 export function Checkbox({ checked, className, label, onChange, ...props }: CheckboxProps) {
   return (
-    <label className={cn('flex cursor-pointer items-center gap-2', className)}>
+    <label
+      className={cn(
+        'flex cursor-pointer items-center gap-2 has-disabled:cursor-not-allowed has-disabled:opacity-50',
+        className,
+      )}
+    >
       <div className="relative inline-flex">
         <input
           {...props}

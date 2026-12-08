@@ -110,12 +110,12 @@ describe('useSequencerTransport', () => {
     const { rerender } = renderTransport({
       bpm: 60,
       isRunning: false,
-      preCountVolume: 100,
+      songCountVolume: 100,
       timeSignature: '6/8',
     });
     await act(async () => {});
 
-    rerender({ bpm: 60, isRunning: true, preCountVolume: 100, timeSignature: '6/8' });
+    rerender({ bpm: 60, isRunning: true, songCountVolume: 100, timeSignature: '6/8' });
     advance(3100);
 
     expect(gainValues).toHaveLength(4);
@@ -153,8 +153,8 @@ describe('useSequencerTransport', () => {
     expect(result.current).toEqual({ currentBeat: 1, currentMeasure: 3 });
   });
 
-  it('only counts in and speaks cues when the pre count is on', () => {
-    renderTransport({ events: [createCueEvent({ text: 'Go' })], preCountVolume: 0 });
+  it('only counts in and speaks cues when a spoken channel is on', () => {
+    renderTransport({ events: [createCueEvent({ text: 'Go' })] });
     advance(6000);
 
     expect(onCue).not.toHaveBeenCalled();
@@ -163,30 +163,61 @@ describe('useSequencerTransport', () => {
   });
 
   it('speaks a cue shortly before its beat, after the pre count of two measures', () => {
-    renderTransport({ events: [createCueEvent({ text: 'Go' })], preCountVolume: 50 });
+    renderTransport({
+      cueVolume: 50,
+      events: [createCueEvent({ measure: 2, text: 'Go' })],
+    });
 
     // The pre count lasts 4 s at 120 BPM in 4/4, and no song beats are reported during it
-    advance(4000 - CUE_LEAD_MS - 100);
+    advance(4000);
     expect(onCue).not.toHaveBeenCalled();
-    expect(onBeatChange).not.toHaveBeenCalled();
+    expect(onBeatChange).toHaveBeenCalledTimes(1);
+
+    // The cue is one measure (2 s) into the song
+    advance(2000 - CUE_LEAD_MS - 100);
+    expect(onCue).not.toHaveBeenCalled();
 
     advance(200);
     expect(onCue).toHaveBeenCalledExactlyOnceWith('Go');
+  });
+
+  it('leaves a cue on the first beat to the caller, as it is spoken before the pre count', () => {
+    renderTransport({ cueVolume: 50, events: [createCueEvent({ text: 'Drums only' })] });
+
+    advance(6000);
+
+    expect(onCue).not.toHaveBeenCalled();
   });
 
   it('speaks compound count words only on the metrical pulses', async () => {
     const { rerender } = renderTransport({
       bpm: 60,
       isRunning: false,
-      preCountVolume: 100,
+      songCountVolume: 100,
       timeSignature: '6/8',
     });
     await act(async () => {});
 
-    rerender({ bpm: 60, isRunning: true, preCountVolume: 100, timeSignature: '6/8' });
+    rerender({ bpm: 60, isRunning: true, songCountVolume: 100, timeSignature: '6/8' });
     advance(3100);
 
     expect(gainValues.map(({ value }) => value)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('plays the count words of the song and of a cue at their own volumes', async () => {
+    const props = {
+      cueCountVolume: 100,
+      cueOffsetBeats: -4,
+      events: [createCueEvent({ measure: 4, preCount: true })],
+      songCountVolume: 40,
+    };
+    const { rerender } = renderTransport({ ...props, isRunning: false });
+    await act(async () => {});
+
+    rerender({ ...props, isRunning: true });
+    advance(15000);
+
+    expect(new Set(gainValues.map(({ value }) => value))).toEqual(new Set([0.4, 1]));
   });
 
   it('stops everything when the run stops', () => {

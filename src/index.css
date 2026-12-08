@@ -15,6 +15,11 @@
   --color-brand-950: oklch(0.262 0.051 172.552);
 }
 
+/* The app is dark mode only: makes native scrollbars and form controls dark */
+:root {
+  color-scheme: dark;
+}
+
 /* iOS Safari shows a callout on long press without firing a contextmenu event */
 html {
   -webkit-touch-callout: none;

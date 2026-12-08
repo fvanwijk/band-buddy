@@ -113,6 +113,7 @@ export const songTableSchema = z.object({
   timeSignature: z.string().optional(),
   title: z.string(),
   transpose: z.number().optional(),
+  transposeLyrics: z.boolean().optional(),
   youtubeId: z.string().optional(),
 });
 export const songSchema = songTableSchema.extend({
@@ -151,17 +152,40 @@ export const setlistTableSchema = z.object({
 export const setlistSchema = setlistTableSchema.extend({ id: z.string() });
 
 // --- Settings values ---
+// Volume levels (0-100) of the mixer channels. The defaults are meant for turning up the volume
+// of the device: the announcement and count-in play while the band is silent so they are the
+// softest, the cues must stand out above the playing band so they are the loudest, and the
+// metronome sits in between. Music starts at half so a song is never unexpectedly loud.
+// A level that is missing or invalid falls back to its default.
+const mixerVolumeSchema = (defaultVolume: number) =>
+  z.number().min(0).max(100).catch(defaultVolume);
+export const mixerLevelsSchema = z.object({
+  announcement: mixerVolumeSchema(40),
+  cue: mixerVolumeSchema(100),
+  cueCount: mixerVolumeSchema(100),
+  metronome: mixerVolumeSchema(70),
+  songCount: mixerVolumeSchema(40),
+  spotify: mixerVolumeSchema(50),
+  youtube: mixerVolumeSchema(50),
+});
+export type MixerLevels = z.infer<typeof mixerLevelsSchema>;
+export type MixerChannel = keyof MixerLevels;
+// The levels are stored together as JSON, so they are part of the settings of a backup
+export const mixerSchema = z.string();
+export const parseMixer = (value: unknown): MixerLevels => {
+  try {
+    return mixerLevelsSchema.parse(typeof value === 'string' ? JSON.parse(value) : {});
+  } catch {
+    return mixerLevelsSchema.parse({});
+  }
+};
 export const localeSchema = z.string().default('en-US');
 export const themeSchema = z.string().default('emerald');
 export const activeSetlistIdSchema = z.string();
 export const hasSeenWelcomeSchema = z.boolean().default(false);
-export const metronomeVolumeSchema = z.number().min(0).max(100).default(100);
 export const cueOffsetBeatsSchema = z.number().int().min(-8).max(0).default(0);
-export const preCountVolumeSchema = z.number().min(0).max(100).default(100);
 export const ttsVoiceSchema = z.string();
 export const showMidiEventLogPanelSchema = z.boolean().default(false);
 export const hideEmptyTabsSchema = z.boolean().default(false);
 export const skipMidiOnSongChangeSchema = z.boolean().default(false);
-export const showSpotifyPlayerSchema = z.boolean().default(false);
-export const showYoutubePlayerSchema = z.boolean().default(false);
 export const showDrawingToolsSchema = z.boolean().default(false);

@@ -147,6 +147,7 @@ export function ManageSongsPage() {
                 timeSignature={song.timeSignature}
                 title={song.title}
                 transpose={song.transpose}
+                transposeLyrics={song.transposeLyrics}
               />
             ))}
           </Grid>
