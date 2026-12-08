@@ -49,6 +49,17 @@ export interface UseSequencerTransportResult {
   currentMeasure: number;
 }
 
+// Click timbre modeled after a reference metronome sample: a very short, ~1.1 kHz tone with a
+// 3rd harmonic (-13.5 dB). The accent is a higher (~1.57 kHz) and even shorter click.
+const CLICK_PARTIALS = [
+  { level: 1, ratio: 1 },
+  { level: 0.21, ratio: 3 },
+];
+const CLICK_SOUNDS = {
+  downbeat: { duration: 0.012, frequency: 1574 },
+  regular: { duration: 0.02, frequency: 1100 },
+  secondary: { duration: 0.016, frequency: 1330 },
+};
 const DEFAULT_MIDI_CHANNEL = 10; // Channel 10 = drums in MIDI
 const DEFAULT_MIDI_NOTE = 36; // Kick drum
 const DOWNBEAT_VELOCITY = 127;
@@ -161,30 +172,33 @@ export function useSequencerTransport({
             return;
           }
 
-          // Create audio click using oscillator
           const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
           const gain = ctx.createGain();
 
-          // Downbeat: 1000 Hz, 6/8 secondary accent: 900 Hz, regular beat: 800 Hz
-          osc.frequency.value =
+          const { duration, frequency } =
             event.velocity >= DOWNBEAT_VELOCITY
-              ? 1000
+              ? CLICK_SOUNDS.downbeat
               : event.velocity >= SECONDARY_ACCENT_VELOCITY
-                ? 900
-                : 800;
-          osc.type = 'sine';
+                ? CLICK_SOUNDS.secondary
+                : CLICK_SOUNDS.regular;
 
-          // Envelope: quick attack and decay
+          // Envelope: instant attack, linear decay to silence
           const accentVolume = isCompound ? event.velocity / DOWNBEAT_VELOCITY : 1;
           gain.gain.setValueAtTime(0.3 * volumeFactor * accentVolume, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-
-          osc.connect(gain);
+          gain.gain.linearRampToValueAtTime(0, now + duration);
           gain.connect(ctx.destination);
 
-          osc.start(now);
-          osc.stop(now + 0.1);
+          for (const { level, ratio } of CLICK_PARTIALS) {
+            const osc = ctx.createOscillator();
+            const partialGain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = frequency * ratio;
+            partialGain.gain.value = level;
+            osc.connect(partialGain);
+            partialGain.connect(gain);
+            osc.start(now);
+            osc.stop(now + duration);
+          }
         } catch (error) {
           console.error('Failed to play audio click', { error });
         }

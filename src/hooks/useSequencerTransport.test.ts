@@ -21,7 +21,7 @@ class AudioContextStub {
   createBufferSource = () => ({ buffer: null, connect: vi.fn(), start: vi.fn() });
   createGain = () => {
     const gain = {
-      exponentialRampToValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
       setValueAtTime: vi.fn((value: number) => clickAmplitudes.push(value)),
       value: 1,
     };
