@@ -361,8 +361,10 @@ export const createSongTransport = ({
       }
 
       for (const { event, timestamp } of track.scheduler.readNextEvents(track.bpm, now)) {
-        // Events before the start position are only there because the track began earlier
-        if (!songTracks.has(track) || timestamp >= playStart - START_TOLERANCE_MS) {
+        // Events before the start position are only there because the track began earlier. Their
+        // timestamp can't be used for this, the scheduler clamps it to the present.
+        const eventTime = track.anchor + beatsToMs(event.tick / TIMEBASE, track.bpm);
+        if (!songTracks.has(track) || eventTime >= playStart - START_TOLERANCE_MS) {
           outputs.push({ ...event.output, timestamp });
         }
       }

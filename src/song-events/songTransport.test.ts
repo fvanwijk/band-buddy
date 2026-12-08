@@ -179,6 +179,21 @@ describe('createSongTransport', () => {
       ]);
     });
 
+    it('starts right on the position without replaying the clicks before it', () => {
+      const outputs = run({
+        durationMs: 2100,
+        events: [createTempoChangeEvent({ bpm: 120, measure: 3 })],
+        isSpokenEnabled: false,
+        startPosition: { beat: 1, measure: 4 },
+      });
+
+      expect(getClicks(outputs)[0]).toMatchObject({
+        position: { beat: 1, measure: 4 },
+        timestamp: 0,
+      });
+      expect(timestamps(getClicks(outputs))).toEqual([0, 500, 1000, 1500, 2000]);
+    });
+
     it('skips cues before the start position', () => {
       const outputs = run({
         events: [
