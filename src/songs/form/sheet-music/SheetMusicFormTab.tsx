@@ -1,10 +1,11 @@
 import { IconFileMusic, IconFileTypePdf, IconTrash, IconUpload } from '@tabler/icons-react';
 import type { FieldError, UseFormRegisterReturn, UseFormSetValue } from 'react-hook-form';
 
+import { SHEET_MUSIC_ACCEPT } from '../../../services/sheetMusicFileTypes';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { EmptyStateBlock } from '../../../ui/empty-state-block/EmptyStateBlock';
-import { PdfViewer } from '../../../ui/PdfViewer';
+import { SheetMusicViewer } from '../../../ui/sheet-music-viewer/SheetMusicViewer';
 import type { SongFormData } from '../SongForm';
 
 type SheetMusicFormTabProps = {
@@ -46,7 +47,7 @@ export function SheetMusicFormTab({
         <p className="mb-4">No sheet music added yet</p>
         <input
           {...register}
-          accept="application/pdf"
+          accept={SHEET_MUSIC_ACCEPT}
           className="hidden"
           id="sheet-music-upload"
           onChange={handleFileChange}
@@ -59,7 +60,7 @@ export function SheetMusicFormTab({
           iconStart={<IconUpload className="h-4 w-4" />}
           variant="outlined"
         >
-          Upload PDF
+          Upload PDF or JPG
         </Button>
         {error && <p className="mt-2 text-xs text-red-400">{error.message}</p>}
       </EmptyStateBlock>
@@ -77,7 +78,7 @@ export function SheetMusicFormTab({
         <div className="flex gap-2">
           <input
             {...register}
-            accept="application/pdf"
+            accept={SHEET_MUSIC_ACCEPT}
             className="hidden"
             id="sheet-music-replace"
             onChange={handleFileChange}
@@ -89,9 +90,15 @@ export function SheetMusicFormTab({
             iconStart={<IconFileTypePdf className="h-4 w-4" />}
             variant="outlined"
           >
-            Replace PDF
+            Replace file
           </Button>
-          <Button color="danger" isIcon onClick={handleClear} title="Delete PDF" variant="outlined">
+          <Button
+            color="danger"
+            isIcon
+            onClick={handleClear}
+            title="Delete sheet music"
+            variant="outlined"
+          >
             <IconTrash className="h-4 w-4" />
           </Button>
         </div>
@@ -99,7 +106,7 @@ export function SheetMusicFormTab({
       {/* Height is half A4 */}
       {file && (
         <div className="mt-4">
-          <PdfViewer className="aspect-[2/1.414]" file={file} />
+          <SheetMusicViewer className="aspect-[2/1.414]" file={file} />
         </div>
       )}
     </Card>

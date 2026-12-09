@@ -314,12 +314,32 @@ describe('DataSettings', () => {
       ).toBeDefined();
     });
 
-    it('shows the number of included PDFs when importing a zip', async () => {
+    it('round-trips JPEG sheet music through a backup', async () => {
+      await renderComponent();
+      await storeSheetMusic(
+        'existing',
+        new File(['existing jpeg'], 'existing.jpg', { type: 'image/jpeg' }),
+      );
+
+      const { blob } = await exportBackup();
+
+      const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+      expect(Object.keys(entries).toSorted()).toEqual(['backup.json', 'sheet-music/existing.jpg']);
+
+      await selectBackup(new File([blob], 'backup.zip', { type: 'application/zip' }));
+      await confirmImport();
+
+      const imported = await getSheetMusic('existing');
+      expect(imported?.type).toBe('image/jpeg');
+      expect(await imported?.text()).toBe('existing jpeg');
+    });
+
+    it('shows the number of included sheet music files when importing a zip', async () => {
       await renderComponent();
 
       await selectBackup(zipBackup());
 
-      expect(screen.getByText('2 sheet music PDFs included')).toBeInTheDocument();
+      expect(screen.getByText('2 sheet music files included')).toBeInTheDocument();
       expect(screen.queryByText(/not included in this backup/)).not.toBeInTheDocument();
     });
 

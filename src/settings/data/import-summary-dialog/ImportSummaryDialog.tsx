@@ -134,7 +134,7 @@ export const ImportSummaryDialog: FC<ImportSummaryDialogProps> = ({ file, onClos
     };
   }, [file]);
 
-  // Only keep PDFs that belong to a song in the backup
+  // Only keep sheet music that belongs to a song in the backup
   const includedSheetMusic: SheetMusicFiles = new Map(
     [...(parsed?.sheetMusic ?? [])].filter(([songId]) => !!parsed?.tables.songs?.[songId]),
   );
@@ -166,7 +166,7 @@ export const ImportSummaryDialog: FC<ImportSummaryDialogProps> = ({ file, onClos
   const hasSettingValues = Object.keys(parsed?.values ?? {}).length > 0;
 
   const songs = Object.values(parsed?.tables.songs ?? {});
-  // A backup without any PDFs is a plain JSON backup, so only warn about gaps in backups that do include PDFs
+  // A backup without any sheet music is a plain JSON backup, so only warn about gaps in backups that do include sheet music
   const songsWithoutSheetMusic =
     includedSheetMusic.size === 0
       ? 0
@@ -221,7 +221,7 @@ export const ImportSummaryDialog: FC<ImportSummaryDialogProps> = ({ file, onClos
               matchLabel={getMatchLabel('songs')}
               note={
                 includedSheetMusic.size > 0
-                  ? `${includedSheetMusic.size} sheet music PDF${includedSheetMusic.size === 1 ? '' : 's'} included`
+                  ? `${includedSheetMusic.size} sheet music file${includedSheetMusic.size === 1 ? '' : 's'} included`
                   : undefined
               }
               onCheckedChange={handleSelectionChange('songs')}

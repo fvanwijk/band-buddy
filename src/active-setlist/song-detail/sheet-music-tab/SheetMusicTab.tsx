@@ -2,7 +2,7 @@ import { IconFileMusic } from '@tabler/icons-react';
 
 import { useSheetMusic } from '../../../hooks/useSheetMusic';
 import { EmptyStateBlock } from '../../../ui/empty-state-block/EmptyStateBlock';
-import { PdfViewer } from '../../../ui/PdfViewer';
+import { SheetMusicViewer } from '../../../ui/sheet-music-viewer/SheetMusicViewer';
 
 type SheetMusicTabProps = {
   sheetMusicFilename?: string;
@@ -40,5 +40,5 @@ export function SheetMusicTab({ sheetMusicFilename, songId }: SheetMusicTabProps
     );
   }
 
-  return <PdfViewer file={file} className="w-full" />;
+  return <SheetMusicViewer className="w-full" file={file} />;
 }

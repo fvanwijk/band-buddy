@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { useGetInstruments } from '../../api/useInstruments';
 import { useSheetMusic } from '../../hooks/useSheetMusic';
+import { isSupportedSheetMusicType } from '../../services/sheetMusicFileTypes';
 import { validateSongEvents } from '../../song-events/validateSongEvents';
 import type { MidiEvent, Song, SongEvent } from '../../types';
 import { Alert } from '../../ui/Alert';
@@ -286,7 +287,9 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
                       fileType: (files) => {
                         if (!files || files.length === 0) return true;
                         const file = files[0];
-                        return file.type === 'application/pdf' || 'Please select a PDF file';
+                        return (
+                          isSupportedSheetMusicType(file.type) || 'Please select a PDF or JPG file'
+                        );
                       },
                     },
                   })}

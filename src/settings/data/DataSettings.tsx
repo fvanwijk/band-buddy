@@ -13,6 +13,7 @@ import {
   CURRENT_BACKUP_VERSION,
   persistStoreVersion,
 } from '../../services/migrations/persistedStoreVersion';
+import { getSheetMusicExtension } from '../../services/sheetMusicFileTypes';
 import {
   clearSheetMusic,
   deleteSheetMusic,
@@ -114,12 +115,15 @@ export function DataSettings() {
       await Promise.all(orphanIds.map(deleteSheetMusic));
     }
 
-    for (const [songId, data] of sheetMusic) {
+    for (const [songId, { data, mimeType }] of sheetMusic) {
       const filename = importedSongs[songId]?.sheetMusicFilename;
-      const name = typeof filename === 'string' && filename ? filename : `${songId}.pdf`;
+      const name =
+        typeof filename === 'string' && filename
+          ? filename
+          : `${songId}.${getSheetMusicExtension(mimeType)}`;
       await storeSheetMusic(
         songId,
-        new File([data as Uint8Array<ArrayBuffer>], name, { type: 'application/pdf' }),
+        new File([data as Uint8Array<ArrayBuffer>], name, { type: mimeType }),
       );
     }
     void queryClient.invalidateQueries({ queryKey: ['sheetMusic'] });

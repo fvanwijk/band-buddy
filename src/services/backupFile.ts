@@ -1,14 +1,16 @@
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import type { Tables, Values } from 'tinybase';
 
+import { getSheetMusicExtension, getSheetMusicMimeType } from './sheetMusicFileTypes';
+
 export type BackupPayload = {
   tables: Tables;
   values: Values;
   version: number;
 };
 
-// Sheet music PDFs by song ID
-export type SheetMusicFiles = Map<string, Uint8Array>;
+// Sheet music (PDF or JPEG) by song ID
+export type SheetMusicFiles = Map<string, { data: Uint8Array; mimeType: string }>;
 
 export type ParsedBackup = {
   payload: Partial<BackupPayload>;
@@ -17,7 +19,7 @@ export type ParsedBackup = {
 
 const BACKUP_ENTRY = 'backup.json';
 const SHEET_MUSIC_DIR = 'sheet-music/';
-const SHEET_MUSIC_ENTRY = /^sheet-music\/([^/]+)\.pdf$/;
+const SHEET_MUSIC_ENTRY = /^sheet-music\/([^/]+)\.(pdf|jpe?g)$/i;
 
 // Zip archives start with "PK\x03\x04"; legacy JSON backups start with "{" (optionally after whitespace/BOM)
 const isZip = (bytes: Uint8Array) =>
@@ -29,7 +31,7 @@ const parseJson = (bytes: Uint8Array) =>
 
 /**
  * Without sheet music the backup stays a plain JSON file (the legacy format).
- * With sheet music it becomes a zip with `backup.json` and `sheet-music/<songId>.pdf`.
+ * With sheet music it becomes a zip with `backup.json` and `sheet-music/<songId>.<pdf|jpg>`.
  */
 export async function createBackupFile(
   payload: BackupPayload,
@@ -47,8 +49,8 @@ export async function createBackupFile(
     [BACKUP_ENTRY]: strToU8(json),
   };
   for (const [songId, blob] of sheetMusic) {
-    // PDFs are already compressed, so store them as is
-    entries[`${SHEET_MUSIC_DIR}${songId}.pdf`] = [
+    // PDFs and JPEGs are already compressed, so store them as is
+    entries[`${SHEET_MUSIC_DIR}${songId}.${getSheetMusicExtension(blob.type)}`] = [
       new Uint8Array(await blob.arrayBuffer()),
       { level: 0 },
     ];
@@ -77,8 +79,10 @@ export async function parseBackupFile(file: File): Promise<ParsedBackup> {
 
   const sheetMusic: SheetMusicFiles = new Map();
   for (const [name, data] of Object.entries(entries)) {
-    const songId = SHEET_MUSIC_ENTRY.exec(name)?.[1];
-    if (songId) sheetMusic.set(songId, data);
+    const match = SHEET_MUSIC_ENTRY.exec(name);
+    if (match) {
+      sheetMusic.set(match[1], { data, mimeType: getSheetMusicMimeType(match[2]) });
+    }
   }
 
   return { payload: parseJson(backupJson), sheetMusic };
