@@ -18,7 +18,7 @@ type PdfViewerProps = {
 
 export function PdfViewer({ file, className }: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0);
-  const [scale, setScale] = useState(1);
+  const [pageWidth, setPageWidth] = useState<number>();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
@@ -28,10 +28,7 @@ export function PdfViewer({ file, className }: PdfViewerProps) {
   useEffect(() => {
     const handleResize = () => {
       if (containerRef.current) {
-        const width = containerRef.current.clientWidth;
-        // Scale based on container width (assuming base width of 612px)
-        const newScale = Math.max(0.5, Math.min(2, width / 612));
-        setScale(newScale);
+        setPageWidth(containerRef.current.clientWidth || undefined);
       }
     };
 
@@ -49,11 +46,11 @@ export function PdfViewer({ file, className }: PdfViewerProps) {
         file={file}
         onLoadSuccess={handleDocumentLoadSuccess}
         onLoadError={(error) => console.error('PDF load error:', error)}
-        scale={scale}
       >
         {Array.from({ length: numPages }, (_, i) => (
           <div key={i + 1} className="py-2">
-            <Page pageNumber={i + 1} renderTextLayer={false} />
+            {/* Fit to container width so oversized pages (non-A4/Letter MediaBox) don't exceed canvas limits */}
+            <Page pageNumber={i + 1} renderTextLayer={false} width={pageWidth} />
           </div>
         ))}
       </Document>
