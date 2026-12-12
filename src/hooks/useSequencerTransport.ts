@@ -117,6 +117,7 @@ export function useSequencerTransport({
   const safeCueVolume = toSafeVolume(cueVolume);
   const safeSongCountVolume = toSafeVolume(songCountVolume);
   const isSpokenEnabled = safeCueCountVolume + safeCueVolume + safeSongCountVolume > 0;
+  const isPreCountEnabled = safeSongCountVolume > 0;
 
   const clearPendingTimeouts = useCallback(() => {
     for (const timeoutId of pendingTimeoutsRef.current) {
@@ -302,6 +303,7 @@ export function useSequencerTransport({
     cueOffsetBeats,
     cueVolume: safeCueVolume,
     events,
+    isPreCountEnabled,
     isSpokenEnabled,
     onBeatChange,
     onCue,
@@ -315,6 +317,7 @@ export function useSequencerTransport({
     cueOffsetBeats,
     cueVolume: safeCueVolume,
     events,
+    isPreCountEnabled,
     isSpokenEnabled,
     onBeatChange,
     onCue,
@@ -390,6 +393,7 @@ export function useSequencerTransport({
     const transport = createSongTransport({
       cueOffsetBeats: latest.cueOffsetBeats,
       events: latest.events,
+      isPreCountEnabled: latest.isPreCountEnabled,
       isSpokenEnabled: latest.isSpokenEnabled,
       map: buildSongMap({
         bpm: latest.bpm,

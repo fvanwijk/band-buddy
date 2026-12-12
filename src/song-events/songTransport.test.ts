@@ -15,6 +15,7 @@ type RunOptions = {
   cueOffsetBeats?: number;
   durationMs?: number;
   events?: SongEvent[];
+  isPreCountEnabled?: boolean;
   isSpokenEnabled?: boolean;
   /** Time between polls, cycles when it's a list */
   pollSteps?: number[];
@@ -30,6 +31,7 @@ const run = ({
   cueOffsetBeats,
   durationMs = 30_000,
   events = [],
+  isPreCountEnabled,
   isSpokenEnabled = true,
   pollSteps = [POLL_INTERVAL_MS],
   startPosition,
@@ -38,6 +40,7 @@ const run = ({
   const transport = createSongTransport({
     cueOffsetBeats,
     events,
+    isPreCountEnabled,
     isSpokenEnabled,
     map: buildSongMap({ bpm, events, timeSignature }),
     startPosition,
@@ -144,6 +147,13 @@ describe('createSongTransport', () => {
       expect(timestamps(jittery)).toEqual(timestamps(outputs));
       expect(jittery.map(({ type }) => type)).toEqual(outputs.map(({ type }) => type));
     });
+  });
+
+  it('starts right away at 1:1 without a pre count when the pre count is disabled', () => {
+    const outputs = run({ durationMs: 2000, isPreCountEnabled: false });
+
+    expect(outputs.some(({ type }) => type === 'countWord')).toBe(false);
+    expect(outputs[0]).toMatchObject({ position: { beat: 1, measure: 1 }, timestamp: 0 });
   });
 
   it('keeps a click on every beat without changes', () => {

@@ -166,6 +166,7 @@ describe('useSequencerTransport', () => {
     renderTransport({
       cueVolume: 50,
       events: [createCueEvent({ measure: 2, text: 'Go' })],
+      songCountVolume: 50,
     });
 
     // The pre count lasts 4 s at 120 BPM in 4/4, and no song beats are reported during it

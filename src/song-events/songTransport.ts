@@ -81,6 +81,12 @@ export type SongTransportOptions = {
    * Whether the song starts with a spoken pre count and has spoken count-ins before tempo
    * changes and cues. Only evaluated when the transport is created.
    */
+  /** Whether the song starts with the 2 bar pre count (clicks and spoken words). Requires isSpokenEnabled */
+  isPreCountEnabled?: boolean;
+  /**
+   * Whether the song starts with a spoken pre count and has spoken count-ins before tempo
+   * changes and cues. Only evaluated when the transport is created.
+   */
   isSpokenEnabled: boolean;
   map: SongMap;
   /**
@@ -182,6 +188,7 @@ const getSegmentBeatCount = (map: SongMap, segment: SongSegment) => {
 export const createSongTransport = ({
   cueOffsetBeats = 0,
   events = [],
+  isPreCountEnabled = true,
   isSpokenEnabled,
   map,
   startPosition,
@@ -195,7 +202,8 @@ export const createSongTransport = ({
     ? positionToMs(map, startPosition.measure, startPosition.beat)
     : 0;
 
-  const preCountBeats = isSpokenEnabled ? getPreCountBeats(startSegment.beatsPerMeasure) : 0;
+  const preCountBeats =
+    isSpokenEnabled && isPreCountEnabled ? getPreCountBeats(startSegment.beatsPerMeasure) : 0;
   const playStart = startWall + beatsToMs(preCountBeats, startSegment.bpm);
   // Time 0 of the song, which lies in the past when starting from a later position
   const songStart = playStart - startOffsetMs;
