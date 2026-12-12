@@ -59,6 +59,32 @@ describe('SongForm', () => {
     );
   });
 
+  it('should reorder MIDI buttons with the move controls', async () => {
+    const { store, persister } = getMockStore();
+    seedInstruments(store);
+    await persister.save();
+
+    const user = userEvent.setup();
+    renderComponent();
+
+    await user.click(await screen.findByRole('tab', { name: 'MIDI buttons' }));
+    for (const label of ['First', 'Second']) {
+      await user.click(screen.getByRole('button', { name: 'Add MIDI button' }));
+      await user.type(await screen.findByLabelText('Button label*'), label);
+      await user.click(screen.getByRole('button', { name: 'Add button' }));
+      await screen.findByText(label);
+    }
+
+    const getOrder = () => screen.getAllByText(/^(First|Second)$/).map((el) => el.textContent);
+    expect(getOrder()).toEqual(['First', 'Second']);
+
+    await user.click(screen.getAllByRole('button', { name: 'Move up' })[1]);
+    expect(getOrder()).toEqual(['Second', 'First']);
+
+    await user.click(screen.getAllByRole('button', { name: 'Move down' })[0]);
+    expect(getOrder()).toEqual(['First', 'Second']);
+  });
+
   it('should fill in the form and submit it', async () => {
     const { store, persister } = getMockStore();
     seedInstruments(store);

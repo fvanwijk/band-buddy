@@ -1,4 +1,4 @@
-import { IconPencil, IconPlayerPlay } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconPencil, IconPlayerPlay } from '@tabler/icons-react';
 
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
@@ -14,19 +14,25 @@ import {
 import { getProgramChangeLabel } from './useProgramOptions';
 
 type MidiButtonCardProps = {
+  canMoveDown: boolean;
+  canMoveUp: boolean;
   event: MidiEvent;
   instruments: Instrument[];
   isAvailable: boolean;
   onDelete: (eventId: string) => void;
   onEdit: (event: MidiEvent) => void;
+  onMove: (direction: 'up' | 'down') => void;
 };
 
 export function MidiButtonCard({
+  canMoveDown,
+  canMoveUp,
   event,
   instruments,
   isAvailable,
   onDelete,
   onEdit,
+  onMove,
 }: MidiButtonCardProps) {
   const { outputs } = useMidiDevices();
 
@@ -79,6 +85,26 @@ export function MidiButtonCard({
     <ListItem
       actions={
         <>
+          <Button
+            disabled={!canMoveUp}
+            isIcon
+            onClick={() => onMove('up')}
+            title="Move up"
+            type="button"
+            variant="text"
+          >
+            <IconArrowUp className="h-4 w-4" />
+          </Button>
+          <Button
+            disabled={!canMoveDown}
+            isIcon
+            onClick={() => onMove('down')}
+            title="Move down"
+            type="button"
+            variant="text"
+          >
+            <IconArrowDown className="h-4 w-4" />
+          </Button>
           <Button
             disabled={!isAvailable}
             isIcon

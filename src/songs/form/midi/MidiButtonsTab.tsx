@@ -17,6 +17,7 @@ type MidiButtonsTabProps = {
   onAddEvent?: (event: Omit<MidiEvent, 'id'>) => void;
   onDeleteEvent?: (eventId: string) => void;
   onEditEvent?: (eventId: string, event: Omit<MidiEvent, 'id'>) => void;
+  onMoveEvent?: (eventId: string, direction: 'up' | 'down') => void;
 };
 
 export function MidiButtonsTab({
@@ -25,6 +26,7 @@ export function MidiButtonsTab({
   onAddEvent,
   onDeleteEvent,
   onEditEvent,
+  onMoveEvent,
 }: MidiButtonsTabProps) {
   const hasMidiEvents = (midiEvents?.length ?? 0) > 0;
   const [editingEvent, setEditingEvent] = useState<MidiEvent | undefined>();
@@ -117,7 +119,7 @@ export function MidiButtonsTab({
           </div>
         ) : (
           <Grid>
-            {midiEvents?.map((event) => {
+            {midiEvents?.map((event, index) => {
               const isAvailable =
                 isReady &&
                 event.events.every((action) => {
@@ -126,12 +128,15 @@ export function MidiButtonsTab({
                 });
               return (
                 <MidiButtonCard
+                  canMoveDown={index < midiEvents.length - 1}
+                  canMoveUp={index > 0}
                   key={event.id}
                   event={event}
                   instruments={instruments}
                   isAvailable={isAvailable}
                   onDelete={() => onDeleteEvent?.(event.id)}
                   onEdit={handleOpenEditDialog}
+                  onMove={(direction) => onMoveEvent?.(event.id, direction)}
                 />
               );
             })}

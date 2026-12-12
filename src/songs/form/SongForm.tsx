@@ -71,7 +71,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     },
   });
 
-  const { append, remove, update } = useFieldArray({
+  const { append, move, remove, update } = useFieldArray({
     control,
     name: 'midiEvents',
   });
@@ -237,6 +237,14 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     }
   };
 
+  const handleMoveMidiEvent = (eventId: string, direction: 'up' | 'down') => {
+    const index = midiEvents.findIndex((event) => event.id === eventId);
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (index >= 0 && targetIndex >= 0 && targetIndex < midiEvents.length) {
+      move(index, targetIndex);
+    }
+  };
+
   const handleEditMidiEvent = (eventId: string, event: Omit<MidiEvent, 'id'>) => {
     const index = midiEvents.findIndex((item) => item.id === eventId);
     if (index >= 0) {
@@ -314,6 +322,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
                   onAddEvent={handleAddMidiEvent}
                   onDeleteEvent={handleDeleteMidiEvent}
                   onEditEvent={handleEditMidiEvent}
+                  onMoveEvent={handleMoveMidiEvent}
                 />
               ),
               id: 'midi',
