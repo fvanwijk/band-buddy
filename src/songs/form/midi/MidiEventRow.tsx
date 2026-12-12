@@ -101,7 +101,7 @@ export function MidiEventRow({
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-700/80 p-3">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <SelectField
             error={rowErrors?.instrumentId}
@@ -151,17 +151,17 @@ export function MidiEventRow({
             setValue={setValue}
           />
         </div>
-      </div>
 
-      <MidiEventRowActionDetails
-        controlChangeValueOptions={controlChangeValueOptions}
-        index={index}
-        register={register}
-        rowErrors={rowErrors}
-        selectedAction={selectedAction}
-        selectedActionType={selectedActionType}
-        setValue={setValue}
-      />
+        <MidiEventRowActionDetails
+          controlChangeValueOptions={controlChangeValueOptions}
+          index={index}
+          register={register}
+          rowErrors={rowErrors}
+          selectedAction={selectedAction}
+          selectedActionType={selectedActionType}
+          setValue={setValue}
+        />
+      </div>
 
       <div className="flex items-end justify-end gap-2">
         <Button

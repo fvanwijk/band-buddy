@@ -26,43 +26,41 @@ export function MidiEventRowActionDetails({
 }: MidiEventRowActionDetailsProps) {
   if (selectedActionType === 'controlChange') {
     return (
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="min-w-0">
-          {controlChangeValueOptions ? (
-            <SelectField
-              error={rowErrors?.value}
-              label={`CC Value ${index + 1}`}
-              onChange={(event) => {
-                const basePath = `events.${index}` as const;
-                setValue(`${basePath}.value`, Number(event.target.value));
-              }}
-              options={controlChangeValueOptions}
-              value={String(selectedAction?.type === 'controlChange' ? selectedAction.value : 0)}
-            />
-          ) : (
-            <MidiNumberField
-              error={rowErrors?.value}
-              label={`CC Value ${index + 1}`}
-              max={127}
-              min={0}
-              placeholder="Value"
-              registration={register(`events.${index}.value` as const, {
-                max: { message: 'Value must be at most 127', value: 127 },
-                min: { message: 'Value must be at least 0', value: 0 },
-                required: 'Value is required',
-                valueAsNumber: true,
-              })}
-              required
-            />
-          )}
-        </div>
+      <div className="min-w-0">
+        {controlChangeValueOptions ? (
+          <SelectField
+            error={rowErrors?.value}
+            label={`CC Value ${index + 1}`}
+            onChange={(event) => {
+              const basePath = `events.${index}` as const;
+              setValue(`${basePath}.value`, Number(event.target.value));
+            }}
+            options={controlChangeValueOptions}
+            value={String(selectedAction?.type === 'controlChange' ? selectedAction.value : 0)}
+          />
+        ) : (
+          <MidiNumberField
+            error={rowErrors?.value}
+            label={`CC Value ${index + 1}`}
+            max={127}
+            min={0}
+            placeholder="Value"
+            registration={register(`events.${index}.value` as const, {
+              max: { message: 'Value must be at most 127', value: 127 },
+              min: { message: 'Value must be at least 0', value: 0 },
+              required: 'Value is required',
+              valueAsNumber: true,
+            })}
+            required
+          />
+        )}
       </div>
     );
   }
 
   if (selectedActionType === 'nrpn') {
     return (
-      <div className="grid gap-3 lg:grid-cols-4">
+      <>
         <div className="min-w-0">
           <MidiNumberField
             error={rowErrors?.parameterLsb}
@@ -109,7 +107,7 @@ export function MidiEventRowActionDetails({
             })}
           />
         </div>
-      </div>
+      </>
     );
   }
 
