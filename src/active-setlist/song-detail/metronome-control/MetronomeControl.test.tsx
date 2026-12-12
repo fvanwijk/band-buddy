@@ -2,7 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { createCueEvent, createTempoChangeEvent } from '../../../mocks/songEvents';
+import {
+  createCueEvent,
+  createMidiButtonEvent,
+  createTempoChangeEvent,
+} from '../../../mocks/songEvents';
+import { createMidiEvent } from '../../../mocks/songs';
 import { StoreProvider } from '../../../store/StoreProvider';
 import { getMockStore } from '../../../testUtils';
 import { MetronomeControl } from './MetronomeControl';
@@ -62,17 +67,60 @@ describe('MetronomeControl', () => {
     speakTextMock.mockReturnValue(() => {});
   });
 
-  it('opens a list of the cues in song order on a long press', async () => {
+  it('opens a list of the events in song order on a long press', async () => {
     const user = userEvent.setup();
     await renderComponent();
 
     await user.pointer({
       keys: '[MouseLeft>]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
 
     const items = await screen.findAllByRole('menuitem');
-    expect(items.map((item) => item.textContent)).toEqual(['M2:B3Verse', 'M8:B1Chorus']);
+    expect(items.map((item) => item.textContent)).toEqual([
+      'M2:B3Verse',
+      'M4:B1Tempo change 100 BPM',
+      'M8:B1Chorus',
+    ]);
+  });
+
+  it('labels MIDI button events with the name of their MIDI event', async () => {
+    const user = userEvent.setup();
+    await renderComponent({
+      events: [createMidiButtonEvent({ measure: 3, midiEventId: 'midi-1' })],
+      midiEvents: [createMidiEvent({ id: 'midi-1', label: 'Keys on' })],
+    });
+
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
+    });
+
+    expect(await screen.findByRole('menuitem', { name: /Keys on/ })).toHaveTextContent(
+      'M3:B1Keys on',
+    );
+  });
+
+  it('starts from a MIDI button event without announcing anything', async () => {
+    const user = userEvent.setup();
+    await renderComponent({
+      events: [createMidiButtonEvent({ measure: 3, midiEventId: 'midi-1' })],
+      midiEvents: [createMidiEvent({ id: 'midi-1', label: 'Keys on' })],
+      mixer: { announcement: 40, cue: 100 },
+      songTitle: 'Superstition',
+    });
+
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
+    });
+    await user.click(await screen.findByRole('menuitem', { name: /Keys on/ }));
+
+    expect(speakTextMock).not.toHaveBeenCalled();
+    expect(getLastTransportProps()).toMatchObject({
+      isRunning: true,
+      startPosition: { beat: 1, measure: 3 },
+    });
   });
 
   it('starts from the selected cue', async () => {
@@ -81,7 +129,7 @@ describe('MetronomeControl', () => {
 
     await user.pointer({
       keys: '[MouseLeft>]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
     await user.click(await screen.findByRole('menuitem', { name: /Chorus/ }));
 
@@ -99,7 +147,7 @@ describe('MetronomeControl', () => {
 
     await user.pointer({
       keys: '[MouseLeft>]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
     await user.click(await screen.findByRole('menuitem', { name: /Chorus/ }));
 
@@ -124,7 +172,9 @@ describe('MetronomeControl', () => {
     const user = userEvent.setup();
     await renderComponent({ mixer: { announcement: 30, cue: 100 }, songTitle: 'Superstition' });
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(speakTextMock).toHaveBeenCalledWith(
       'Superstition',
@@ -140,7 +190,9 @@ describe('MetronomeControl', () => {
       songTitle: 'The Trammps medley',
     });
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(speakTextMock).toHaveBeenCalledTimes(1);
     expect(speakTextMock).toHaveBeenLastCalledWith(
@@ -169,7 +221,9 @@ describe('MetronomeControl', () => {
       mixer: { announcement: 40, cue: 100 },
     });
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(speakTextMock).toHaveBeenCalledExactlyOnceWith(
       'Drums only',
@@ -184,7 +238,9 @@ describe('MetronomeControl', () => {
       mixer: { announcement: 0, cue: 100 },
     });
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(speakTextMock).not.toHaveBeenCalled();
     expect(await screen.findByTitle('Stop metronome')).toBeInTheDocument();
@@ -196,7 +252,7 @@ describe('MetronomeControl', () => {
 
     await user.pointer({
       keys: '[MouseRight]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
 
     expect(await screen.findByRole('menu', { name: 'Start from cue' })).toBeInTheDocument();
@@ -206,19 +262,21 @@ describe('MetronomeControl', () => {
     const user = userEvent.setup();
     await renderComponent();
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(getLastTransportProps()).toMatchObject({ isRunning: true, startPosition: undefined });
   });
 
-  it('does not open a list without cues', async () => {
+  it('does not open a list without events', async () => {
     const user = userEvent.setup();
-    await renderComponent({ events: [createTempoChangeEvent()] });
+    await renderComponent({ events: [] });
 
     await user.pointer({
       keys: '[MouseRight]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -230,7 +288,7 @@ describe('MetronomeControl', () => {
 
     await user.pointer({
       keys: '[MouseRight]',
-      target: await screen.findByTitle('Start metronome, long press to start from cue'),
+      target: await screen.findByTitle('Start metronome, long press to choose a start point'),
     });
     await screen.findByRole('menu');
     await user.keyboard('{Escape}');
@@ -239,7 +297,7 @@ describe('MetronomeControl', () => {
   });
 
   describe('floating button', () => {
-    const START_TITLE = 'Start metronome, long press to start from cue';
+    const START_TITLE = 'Start metronome, long press to choose a start point';
     let reportVisibility: (isIntersecting: boolean) => void;
 
     beforeEach(() => {

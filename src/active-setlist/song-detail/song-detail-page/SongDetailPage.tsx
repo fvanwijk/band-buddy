@@ -344,6 +344,7 @@ export function SongDetailPage() {
         floatingSlot={toolbarSlot ?? fallbackSlot}
         isReady={isReady}
         isSupported={isSupported}
+        midiEvents={currentSong.midiEvents}
         onBeatChange={handleAutoTriggerMidiEvents}
         onStop={() => {
           lastAutoTriggerPositionRef.current = null;

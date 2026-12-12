@@ -197,7 +197,9 @@ describe('SongDetailPage', () => {
 
     expect(await screen.findByText('M0:B0')).toBeInTheDocument();
 
-    await user.click(await screen.findByTitle('Start metronome, long press to start from cue'));
+    await user.click(
+      await screen.findByTitle('Start metronome, long press to choose a start point'),
+    );
 
     expect(screen.getByTitle('Stop metronome')).toBeInTheDocument();
   });

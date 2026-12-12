@@ -9,11 +9,12 @@ import { useLongPress } from '../../../hooks/useLongPress';
 import { useSequencerTransport } from '../../../hooks/useSequencerTransport';
 import { type SpokenPart, useSpokenParts } from '../../../hooks/useSpokenParts';
 import type { SongLanguage } from '../../../schemas';
-import type { CueEvent, SongEvent } from '../../../types';
+import type { CueEvent, MidiEvent, SongEvent } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { CueMenu } from './CueMenu';
 
-const isFirstBeat = ({ beat, measure }: CueEvent) => measure === 1 && beat === 1;
+const isFirstBeat = ({ beat, measure }: { beat: number; measure: number }) =>
+  measure === 1 && beat === 1;
 
 const TOP_NAV_HEIGHT_PX = 56;
 
@@ -24,6 +25,7 @@ export type MetronomeControlProps = {
   floatingSlot?: HTMLElement | null;
   isReady: boolean;
   isSupported: boolean;
+  midiEvents?: MidiEvent[];
   onBeatChange?: (beat: number, measure: number) => void;
   onStop?: () => void;
   outputs: Output[];
@@ -38,6 +40,7 @@ export function MetronomeControl({
   floatingSlot,
   isReady,
   isSupported,
+  midiEvents,
   onBeatChange,
   onStop,
   outputs,
@@ -88,17 +91,18 @@ export function MetronomeControl({
     return () => observer.disconnect();
   }, [hasBpm]);
 
-  const cues = useMemo(
-    () =>
-      (events ?? [])
-        .filter((event): event is CueEvent => event.type === 'cue')
-        .toSorted((a, b) => a.measure - b.measure || a.beat - b.beat),
+  const sortedEvents = useMemo(
+    () => (events ?? []).toSorted((a, b) => a.measure - b.measure || a.beat - b.beat),
     [events],
+  );
+  const cues = useMemo(
+    () => sortedEvents.filter((event): event is CueEvent => event.type === 'cue'),
+    [sortedEvents],
   );
   const closeCueMenu = useCallback(() => setIsCueMenuOpen(false), []);
   const isActive = isMetronomeRunning || isAnnouncing;
   const { consumeLongPress, handlers: longPressHandlers } = useLongPress({
-    isEnabled: hasBpm && !isActive && cues.length > 0,
+    isEnabled: hasBpm && !isActive && sortedEvents.length > 0,
     onLongPress: () => setIsCueMenuOpen(true),
   });
 
@@ -155,15 +159,21 @@ export function MetronomeControl({
     speakParts(parts, () => startMetronome(position));
   };
 
-  const handleCueSelect = (cue: CueEvent) => {
-    const position = { beat: cue.beat, measure: cue.measure };
+  const handleEventSelect = (event: SongEvent) => {
+    const position = { beat: event.beat, measure: event.measure };
     setIsCueMenuOpen(false);
 
+    // Other events have no text to announce, the pre count and their triggers play from the position
+    if (event.type !== 'cue') {
+      startMetronome(position);
+      return;
+    }
+
     // Cues are always English
-    const volume = isFirstBeat(cue) ? announcementVolume : cueVolume;
+    const volume = isFirstBeat(event) ? announcementVolume : cueVolume;
     if (volume > 0) {
       announceAndStart(
-        [{ language: 'en', text: cue.text, voiceURI: cueVoiceURI, volume }],
+        [{ language: 'en', text: event.text, voiceURI: cueVoiceURI, volume }],
         position,
       );
       return;
@@ -224,7 +234,7 @@ export function MetronomeControl({
       isIcon
       onClick={handleMetronomeToggle}
       style={{ animationDuration: `${beatDurationSeconds}s` }}
-      title={isActive ? 'Stop metronome' : 'Start metronome, long press to start from cue'}
+      title={isActive ? 'Stop metronome' : 'Start metronome, long press to choose a start point'}
       type="button"
       variant="outlined"
       {...longPressHandlers}
@@ -242,7 +252,12 @@ export function MetronomeControl({
       <div ref={inlineButtonRef} className="relative">
         {renderToggleButton()}
         {isCueMenuOpen && !isActive && !isFloating && (
-          <CueMenu cues={cues} onClose={closeCueMenu} onSelect={handleCueSelect} />
+          <CueMenu
+            events={sortedEvents}
+            midiEvents={midiEvents}
+            onClose={closeCueMenu}
+            onSelect={handleEventSelect}
+          />
         )}
       </div>
       {isFloating &&
@@ -252,9 +267,10 @@ export function MetronomeControl({
             {isCueMenuOpen && !isActive && (
               <CueMenu
                 className="right-0 left-auto"
-                cues={cues}
+                events={sortedEvents}
+                midiEvents={midiEvents}
                 onClose={closeCueMenu}
-                onSelect={handleCueSelect}
+                onSelect={handleEventSelect}
               />
             )}
           </div>,
