@@ -60,6 +60,8 @@ type MidiButtonDialogProps = {
   onSubmit: (event: Omit<MidiEvent, 'id'>) => void;
 };
 
+const defaultTriggerOnSongChange = (data?: FormData) => (data ? !!data.triggerOnSongChange : true);
+
 export function MidiButtonDialog({
   initialData,
   instruments,
@@ -80,7 +82,7 @@ export function MidiButtonDialog({
     defaultValues: {
       events: initialData?.events || [getDefaultMidiEvent(instruments[0]?.id || '')],
       label: initialData?.label || '',
-      triggerOnSongChange: initialData?.triggerOnSongChange || true,
+      triggerOnSongChange: defaultTriggerOnSongChange(initialData),
     },
     mode: 'all',
   });
@@ -105,7 +107,7 @@ export function MidiButtonDialog({
     reset({
       events: initialData?.events || [getDefaultMidiEvent(instruments[0]?.id || '')],
       label: initialData?.label || '',
-      triggerOnSongChange: initialData?.triggerOnSongChange || false,
+      triggerOnSongChange: defaultTriggerOnSongChange(initialData),
     });
   }, [initialData, instruments, isOpen, reset]);
 

@@ -59,26 +59,56 @@ describe('MidiButtonDialog', () => {
         { instrumentId: '0', programChange: 5, type: 'programChange' },
       ],
       label: 'Test Button',
+      triggerOnSongChange: true,
     });
 
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('submits the trigger on song change option', async () => {
+  it('submits the trigger on song change option checked by default for a new button', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
 
     renderComponent({ onSubmit });
 
-    await user.type(screen.getByLabelText('Button label*'), 'Auto');
-    await user.click(
+    expect(
       screen.getByRole('checkbox', { name: 'Trigger automatically when switching to this song' }),
-    );
+    ).toBeChecked();
+
+    await user.type(screen.getByLabelText('Button label*'), 'Auto');
     await user.click(screen.getByRole('button', { name: 'Add button' }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ label: 'Auto', triggerOnSongChange: true }),
     );
+  });
+
+  it('shows the trigger on song change option unchecked when editing a button saved as false', () => {
+    renderComponent({
+      initialData: {
+        events: [{ instrumentId: '0', programChange: 8 }],
+        label: 'Piano',
+        triggerOnSongChange: false,
+      },
+    });
+
+    expect(
+      screen.getByRole('checkbox', { name: 'Trigger automatically when switching to this song' }),
+    ).not.toBeChecked();
+  });
+
+  it('renders edit mode with the saved trigger on song change option checked', () => {
+    renderComponent({
+      initialData: {
+        events: [{ instrumentId: '0', programChange: 8 }],
+        label: 'Piano',
+        triggerOnSongChange: true,
+      },
+    });
+
+    expect(
+      screen.getByRole('checkbox', { name: 'Trigger automatically when switching to this song' }),
+    ).toBeChecked();
   });
 
   it('renders edit mode and updates an existing MIDI button', async () => {
@@ -150,6 +180,7 @@ describe('MidiButtonDialog', () => {
         },
       ],
       label: 'NRPN Test',
+      triggerOnSongChange: true,
     });
   });
 
@@ -181,6 +212,7 @@ describe('MidiButtonDialog', () => {
         },
       ],
       label: 'Rev2 Bank',
+      triggerOnSongChange: true,
     });
   });
 
@@ -215,6 +247,7 @@ describe('MidiButtonDialog', () => {
         },
       ],
       label: 'Nord Section Edit',
+      triggerOnSongChange: true,
     });
   });
 

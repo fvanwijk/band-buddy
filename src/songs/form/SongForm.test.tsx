@@ -75,7 +75,9 @@ describe('SongForm', () => {
       await screen.findByText(label);
     }
 
-    const getOrder = () => screen.getAllByText(/^(First|Second)$/).map((el) => el.textContent);
+    // The first child is the label text node; the "On song change" badge is a sibling element.
+    const getOrder = () =>
+      screen.getAllByText(/^(First|Second)$/).map((el) => el.firstChild?.textContent);
     expect(getOrder()).toEqual(['First', 'Second']);
 
     await user.click(screen.getAllByRole('button', { name: 'Move up' })[1]);
@@ -181,6 +183,7 @@ describe('SongForm', () => {
             events: [{ instrumentId: '0', programChange: 0, type: 'programChange' }],
             id: expect.any(String),
             label: 'Piano',
+            triggerOnSongChange: true,
           },
         ],
         notes: 'Act like a rock star while playing this song',

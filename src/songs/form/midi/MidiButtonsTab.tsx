@@ -79,6 +79,7 @@ export function MidiButtonsTab({
             ? {
                 events: editingEvent.events,
                 label: editingEvent.label,
+                triggerOnSongChange: editingEvent.triggerOnSongChange,
               }
             : undefined
         }
