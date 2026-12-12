@@ -131,13 +131,18 @@ export function MidiButtonDialog({
 
   return (
     <Dialog
-      contentClassName="max-w-5xl"
+      contentClassName="flex max-h-[calc(100dvh-2rem)] max-w-5xl flex-col overflow-hidden"
       onClose={onClose}
       open={isOpen}
       title={isEditMode ? 'Edit MIDI Button' : 'Add MIDI Button'}
     >
-      <form autoComplete="off" noValidate onSubmit={handleFormSubmit}>
-        <div className="space-y-4">
+      <form
+        autoComplete="off"
+        className="flex min-h-0 flex-1 flex-col"
+        noValidate
+        onSubmit={handleFormSubmit}
+      >
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           <InputField
             error={errors.label}
             label="Button label"
@@ -189,7 +194,7 @@ export function MidiButtonDialog({
           </div>
         </div>
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 flex shrink-0 gap-3">
           <Button className="flex-1" onClick={onClose} type="button" variant="outlined">
             Cancel
           </Button>
