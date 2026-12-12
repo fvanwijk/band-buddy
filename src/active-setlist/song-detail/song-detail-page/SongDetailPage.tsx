@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useGetInstruments } from '../../../api/useInstruments';
 import { useGetSetlist } from '../../../api/useSetlist';
-import { useGetHideEmptyTabs, useGetSkipMidiOnSongChange } from '../../../api/useSettings';
+import { useGetHideEmptyTabs } from '../../../api/useSettings';
 import { useGetSongs } from '../../../api/useSong';
 import { useSpotify } from '../../../contexts/SpotifyContext';
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
@@ -25,7 +25,6 @@ import { LyricsBlock } from '../lyrics/LyricsBlock';
 import { FloatingMetronomeSlotContext } from '../metronome-control/floatingMetronomeSlot';
 import { MetronomeControl } from '../metronome-control/MetronomeControl';
 import { MidiButtonsDisplay } from '../midi-buttons-display/MidiButtonsDisplay';
-import { MidiSettings } from '../midi-settings/MidiSettings';
 import { MixerButton } from '../mixer-button/MixerButton';
 import { SettingsPanel } from '../settings-panel/SettingsPanel';
 import { SheetMusicTab } from '../sheet-music-tab/SheetMusicTab';
@@ -49,7 +48,6 @@ export function SongDetailPage() {
   const setlist = useGetSetlist(setlistId!);
   const instruments = useGetInstruments();
   const hideEmptyTabs = useGetHideEmptyTabs();
-  const skipMidiOnSongChange = useGetSkipMidiOnSongChange();
   const { isAuthenticated: isSpotifyConnected } = useSpotify();
   const songs = useGetSongs();
   const { isReady, isSupported, outputs } = useMidiDevices();
@@ -217,7 +215,7 @@ export function SongDetailPage() {
       return;
     }
 
-    if (!skipMidiOnSongChange && lastSongChangeTriggerRef.current !== setlistSongId) {
+    if (lastSongChangeTriggerRef.current !== setlistSongId) {
       lastSongChangeTriggerRef.current = setlistSongId ?? null;
       (currentSong.midiEvents || [])
         .filter((event) => event.triggerOnSongChange)
@@ -234,7 +232,6 @@ export function SongDetailPage() {
     navigate,
     setlistSongId,
     shouldTriggerOnSongChange,
-    skipMidiOnSongChange,
   ]);
 
   useEffect(() => {
@@ -326,7 +323,6 @@ export function SongDetailPage() {
             midiEvents={currentSong.midiEvents}
             onTriggerEvent={handleTriggerMidiEvent}
           />
-          <MidiSettings />
         </div>
       ),
       hasData: hasMidiEvents,

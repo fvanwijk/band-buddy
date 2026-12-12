@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRoutesStub } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { MidiEventLogProvider } from '../../contexts/MidiEventLogContext';
 import { seedInstruments } from '../../mocks/seed';
 import { createCueEvent, createTempoChangeEvent } from '../../mocks/songEvents';
 import { createSong } from '../../mocks/songs';
@@ -31,9 +32,11 @@ describe('SongForm', () => {
           return (
             <MockQueryClientProvider>
               <StoreProvider>
-                <RoutesStub
-                  initialEntries={[id ? `/songs/edit/${id}/details` : '/songs/add/details']}
-                />
+                <MidiEventLogProvider>
+                  <RoutesStub
+                    initialEntries={[id ? `/songs/edit/${id}/details` : '/songs/add/details']}
+                  />
+                </MidiEventLogProvider>
               </StoreProvider>
             </MockQueryClientProvider>
           );
@@ -57,6 +60,18 @@ describe('SongForm', () => {
       'href',
       '/settings/instruments',
     );
+  });
+
+  it('should persist the MIDI event log setting from the MIDI buttons tab', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+
+    await user.click(await screen.findByRole('tab', { name: 'MIDI buttons' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Show MIDI event log' }));
+
+    await waitFor(() => {
+      expect(localStorage.getItem('band-buddy')).toContain('"showMidiEventLogPanel":true');
+    });
   });
 
   it('should reorder MIDI buttons with the move controls', async () => {

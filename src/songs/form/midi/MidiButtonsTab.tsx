@@ -2,12 +2,14 @@ import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useMidiEventLogContext } from '../../../contexts/MidiEventLogContext';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
 import { Grid } from '../../../settings/Grid';
 import type { Instrument, MidiEvent } from '../../../types';
 import { Alert } from '../../../ui/Alert';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
+import { Checkbox } from '../../../ui/Checkbox';
 import { MidiButtonCard } from './MidiButtonCard';
 import { MidiButtonDialog } from './MidiButtonDialog';
 
@@ -32,6 +34,7 @@ export function MidiButtonsTab({
   const [editingEvent, setEditingEvent] = useState<MidiEvent | undefined>();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { isReady, outputs } = useMidiDevices();
+  const { isOpen: isMidiEventLogOpen, setIsOpen: setIsMidiEventLogOpen } = useMidiEventLogContext();
 
   const handleDialogClose = () => {
     setEditingEvent(undefined);
@@ -143,6 +146,14 @@ export function MidiButtonsTab({
             })}
           </Grid>
         )}
+
+        <div className="mt-4 border-t border-slate-700 pt-4">
+          <Checkbox
+            checked={isMidiEventLogOpen}
+            label="Show MIDI event log"
+            onChange={(event) => setIsMidiEventLogOpen(event.target.checked)}
+          />
+        </div>
       </div>
     </Card>
   );
