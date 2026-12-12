@@ -99,6 +99,12 @@ export type SongTransportOptions = {
 };
 
 export type SongTransport = {
+  /**
+   * Drops everything but the metronome: cues, spoken count-ins and later tempo and time signature
+   * changes. The clicks go on in the tempo and time signature the song is in at that moment,
+   * until the transport is discarded. For when the band is out of sync with the song.
+   */
+  panic: () => void;
   /** Events that have to be played before `now` + the look-ahead time, each only once */
   poll: (now: number) => TransportOutput[];
 };
@@ -139,12 +145,13 @@ const createTrack = ({
   extraEvents = [],
   lookAheadMs = LOOK_AHEAD_MS,
 }: CreateTrackOptions): Track => {
+  // The beat count is read from the track, because panic() makes a track endless
   const getEvents = (startTick: number, endTick: number) => {
     const events: TrackEvent[] = [];
 
     if (describeBeat) {
       const firstBeat = Math.max(0, Math.ceil(startTick / TIMEBASE));
-      for (let beat = firstBeat; beat * TIMEBASE < endTick && beat < beatCount; beat++) {
+      for (let beat = firstBeat; beat * TIMEBASE < endTick && beat < track.beatCount; beat++) {
         events.push({ output: { ...describeBeat(beat), type: 'click' }, tick: beat * TIMEBASE });
       }
     }
@@ -158,7 +165,7 @@ const createTrack = ({
     return events.toSorted((a, b) => a.tick - b.tick);
   };
 
-  return {
+  const track: Track = {
     anchor,
     beatCount,
     bpm,
@@ -167,6 +174,8 @@ const createTrack = ({
     scheduler: new EventScheduler<TrackEvent>(getEvents, () => [], 0, TIMEBASE, lookAheadMs),
     startAheadMs: lookAheadMs + POLL_INTERVAL_MS,
   };
+
+  return track;
 };
 
 const getSegmentBeatCount = (map: SongMap, segment: SongSegment) => {
@@ -195,6 +204,8 @@ export const createSongTransport = ({
   startWall,
 }: SongTransportOptions): SongTransport => {
   const tracks: Track[] = [];
+  const segmentTracks: Track[] = [];
+  let preCountTrack: Track | undefined;
   const startSegment = startPosition
     ? findSegmentByMeasure(map, startPosition.measure)
     : map.segments[0];
@@ -215,34 +226,33 @@ export const createSongTransport = ({
       word: getPreCountWord(beat, beatsPerMeasure, subdivisionsPerBeat),
     }));
 
-    tracks.push(
-      createTrack({
-        anchor: startWall,
-        beatCount: preCountBeats * subdivisionsPerBeat,
-        bpm: startSegment.bpm * subdivisionsPerBeat,
-        describeBeat: (beat) => ({
-          accent: getSubdivisionAccent(beat, beatsPerMeasure, subdivisionsPerBeat),
-          ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
-        }),
-        extraEvents: words.flatMap(({ beat, word }) =>
-          word
-            ? [
-                {
-                  output: {
-                    ...(subdivisionsPerBeat > 1
-                      ? { isAccented: beat % subdivisionsPerBeat === 0 }
-                      : {}),
-                    source: 'song' as const,
-                    type: 'countWord' as const,
-                    word,
-                  },
-                  tick: beat * TIMEBASE,
-                },
-              ]
-            : [],
-        ),
+    preCountTrack = createTrack({
+      anchor: startWall,
+      beatCount: preCountBeats * subdivisionsPerBeat,
+      bpm: startSegment.bpm * subdivisionsPerBeat,
+      describeBeat: (beat) => ({
+        accent: getSubdivisionAccent(beat, beatsPerMeasure, subdivisionsPerBeat),
+        ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
       }),
-    );
+      extraEvents: words.flatMap(({ beat, word }) =>
+        word
+          ? [
+              {
+                output: {
+                  ...(subdivisionsPerBeat > 1
+                    ? { isAccented: beat % subdivisionsPerBeat === 0 }
+                    : {}),
+                  source: 'song' as const,
+                  type: 'countWord' as const,
+                  word,
+                },
+                tick: beat * TIMEBASE,
+              },
+            ]
+          : [],
+      ),
+    });
+    tracks.push(preCountTrack);
   }
 
   const cueEventsBySegment = new Map<SongSegment, TrackEvent[]>();
@@ -298,28 +308,28 @@ export const createSongTransport = ({
     const { beatsPerMeasure, subdivisionsPerBeat } = segment;
     const beatCount = getSegmentBeatCount(map, segment);
 
-    tracks.push(
-      createTrack({
-        anchor: songStart + segment.startMs,
-        beatCount: beatCount * subdivisionsPerBeat,
-        bpm: segment.bpm * subdivisionsPerBeat,
-        describeBeat: (subdivision) => {
-          const beat = subdivision / subdivisionsPerBeat;
-          return {
-            accent: getSubdivisionAccent(subdivision, beatsPerMeasure, subdivisionsPerBeat),
-            ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
-            ...(subdivision % subdivisionsPerBeat === 0
-              ? {
-                  position: {
-                    beat: (beat % beatsPerMeasure) + 1,
-                    measure: segment.startMeasure + Math.floor(beat / beatsPerMeasure),
-                  },
-                }
-              : {}),
-          };
-        },
-      }),
-    );
+    const segmentTrack = createTrack({
+      anchor: songStart + segment.startMs,
+      beatCount: beatCount * subdivisionsPerBeat,
+      bpm: segment.bpm * subdivisionsPerBeat,
+      describeBeat: (subdivision) => {
+        const beat = subdivision / subdivisionsPerBeat;
+        return {
+          accent: getSubdivisionAccent(subdivision, beatsPerMeasure, subdivisionsPerBeat),
+          ...(subdivisionsPerBeat > 1 ? { isCompound: true } : {}),
+          ...(subdivision % subdivisionsPerBeat === 0
+            ? {
+                position: {
+                  beat: (beat % beatsPerMeasure) + 1,
+                  measure: segment.startMeasure + Math.floor(beat / beatsPerMeasure),
+                },
+              }
+            : {}),
+        };
+      },
+    });
+    tracks.push(segmentTrack);
+    segmentTracks.push(segmentTrack);
 
     const cues = cueEventsBySegment.get(segment);
     if (cues) {
@@ -393,5 +403,22 @@ export const createSongTransport = ({
     return outputs.toSorted((a, b) => a.timestamp - b.timestamp);
   };
 
-  return { poll };
+  const panic = () => {
+    // The segment the song is in has started its track. Before the song starts, it's the first one.
+    const current =
+      segmentTracks.findLast((track) => track.isStarted) ??
+      segmentTracks[map.segments.indexOf(startSegment)];
+
+    for (const track of tracks) {
+      if (track !== current && track !== preCountTrack) {
+        track.isDone = true;
+      }
+    }
+
+    // The scheduler carries on after the last beat it scheduled, so no click is lost or doubled
+    current.beatCount = Infinity;
+    current.isDone = false;
+  };
+
+  return { panic, poll };
 };

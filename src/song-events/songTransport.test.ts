@@ -280,6 +280,94 @@ describe('createSongTransport', () => {
     ]);
   });
 
+  describe('panic', () => {
+    const events = [
+      createCueEvent({ beat: 1, measure: 2, text: 'Verse' }),
+      createTempoChangeEvent({ bpm: 100, measure: 3 }),
+      createCueEvent({ beat: 1, measure: 5, text: 'Chorus' }),
+    ];
+
+    // Polls until the panic time, panics and polls on
+    const runWithPanic = (panicAt: number, durationMs = 30_000) => {
+      const transport = createSongTransport({
+        events,
+        isSpokenEnabled: true,
+        map: buildSongMap({ bpm: 60, events, timeSignature: '4/4' }),
+        startWall: START_WALL,
+      });
+      const outputs: TransportOutput[] = [];
+
+      for (let now = START_WALL; now < START_WALL + durationMs; now += POLL_INTERVAL_MS) {
+        if (now === START_WALL + panicAt) {
+          transport.panic();
+        }
+        outputs.push(...transport.poll(now));
+      }
+
+      return outputs.map((output) => ({ ...output, timestamp: output.timestamp - START_WALL }));
+    };
+
+    it('keeps clicking in the current tempo without cues, count-ins and tempo changes', () => {
+      // 1 s into the song, before the first cue
+      const outputs = runWithPanic(9000);
+      const after = outputs.filter(({ timestamp }) => timestamp >= 9000);
+
+      expect(after.filter(({ type }) => type !== 'click')).toEqual([]);
+      const clicks = getClicks(after);
+      expect(clicks.length).toBeGreaterThan(15);
+      clicks.forEach(({ timestamp }, index) => {
+        expect(timestamp).toBeCloseTo(9000 + index * 1000, 5);
+      });
+      expect(clicks.slice(0, 5).map(({ position }) => position)).toEqual([
+        { beat: 2, measure: 1 },
+        { beat: 3, measure: 1 },
+        { beat: 4, measure: 1 },
+        { beat: 1, measure: 2 },
+        { beat: 2, measure: 2 },
+      ]);
+    });
+
+    it('keeps the tempo and the measure count when the song would have changed tempo', () => {
+      const positions = getClicks(runWithPanic(9000)).flatMap(({ position }) =>
+        position ? [position] : [],
+      );
+
+      expect(positions.at(8)).toEqual({ beat: 1, measure: 3 });
+      expect(positions.at(9)).toEqual({ beat: 2, measure: 3 });
+    });
+
+    it('continues in the tempo the song has changed to', () => {
+      // After the tempo change at 8 s + 8 s
+      const clicks = getClicks(runWithPanic(17_000)).filter(({ timestamp }) => timestamp >= 17_000);
+
+      expect(clicks[1].timestamp - clicks[0].timestamp).toBeCloseTo(600, 5);
+      expect(clicks[10].timestamp - clicks[9].timestamp).toBeCloseTo(600, 5);
+    });
+
+    it('does not lose or double a click when it is panicked at the end of a segment', () => {
+      // The last beat before the tempo change is at 15 s, so the track has just run out
+      for (const panicAt of [14_900, 15_050, 15_500]) {
+        const clicks = getClicks(runWithPanic(panicAt)).filter(
+          ({ position }) => position?.measure === 2 || position?.measure === 3,
+        );
+
+        expect(clicks.map(({ timestamp }) => timestamp)).toEqual(
+          Array.from({ length: clicks.length }, (_, index) => 12_000 + index * 1000),
+        );
+      }
+    });
+
+    it('leaves the pre count alone', () => {
+      const outputs = runWithPanic(1000);
+
+      const preCount = (all: ReturnType<typeof run>) =>
+        all.filter(({ timestamp }) => timestamp < 8000);
+
+      expect(preCount(outputs)).toEqual(preCount(run({ events })));
+      expect(outputs.filter(({ type }) => type === 'cue')).toEqual([]);
+    });
+  });
+
   describe('cue offset', () => {
     const getCues = (outputs: ReturnType<typeof run>) =>
       outputs.flatMap((output) =>

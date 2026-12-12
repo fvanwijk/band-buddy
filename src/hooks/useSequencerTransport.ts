@@ -4,7 +4,7 @@ import type { Output } from 'webmidi';
 import { registerOutboundMidiMessage } from '../midi/midiEventLogBus';
 import { buildSongMap } from '../song-events/songMap';
 import { createSongTransport, CUE_LEAD_MS, POLL_INTERVAL_MS } from '../song-events/songTransport';
-import type { ClickAccent, TransportOutput } from '../song-events/songTransport';
+import type { ClickAccent, SongTransport, TransportOutput } from '../song-events/songTransport';
 import type { SongEvent } from '../types';
 import type { MidiNoteEvent } from '../vendor/signal-player';
 import { loadPreCountBuffers } from './preCount';
@@ -21,6 +21,12 @@ export interface UseSequencerTransportProps {
   timeSignature?: string;
   /** Position to start playing from, after the pre count. Defaults to the start of the song */
   startPosition?: { beat?: number; measure: number };
+  /**
+   * Panic mode, for when the band is out of sync with the song: only the metronome goes on, in the
+   * tempo and time signature of the moment, with no cues, spoken count-ins or tempo changes. Reset
+   * it by stopping playback.
+   */
+  isPanicked?: boolean;
   /** Whether playback is running */
   isRunning: boolean;
   /** MIDI output device to send clicks to */
@@ -90,6 +96,7 @@ export function useSequencerTransport({
   cueOffsetBeats = 0,
   cueVolume = 0,
   events,
+  isPanicked = false,
   isRunning,
   midiChannel = DEFAULT_MIDI_CHANNEL,
   midiNote = DEFAULT_MIDI_NOTE,
@@ -104,6 +111,7 @@ export function useSequencerTransport({
   const pendingTimeoutsRef = useRef<number[]>([]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const preCountBuffersRef = useRef<Record<PreCountWord, AudioBuffer> | null>(null);
+  const transportRef = useRef<SongTransport | null>(null);
   const [currentBeat, setCurrentBeat] = useState(0);
   const [currentMeasure, setCurrentMeasure] = useState(0);
 
@@ -303,6 +311,7 @@ export function useSequencerTransport({
     cueOffsetBeats,
     cueVolume: safeCueVolume,
     events,
+    isPanicked,
     isPreCountEnabled,
     isSpokenEnabled,
     onBeatChange,
@@ -317,6 +326,7 @@ export function useSequencerTransport({
     cueOffsetBeats,
     cueVolume: safeCueVolume,
     events,
+    isPanicked,
     isPreCountEnabled,
     isSpokenEnabled,
     onBeatChange,
@@ -344,16 +354,24 @@ export function useSequencerTransport({
           break;
         }
         case 'countWord':
-          latestRef.current.playPreCountWord(
-            output.word,
-            delayMs,
-            output.source,
-            output.isAccented,
-          );
+          // Panic mode silences the count-ins of the song, not the pre count that started it
+          if (output.source === 'song' || !latestRef.current.isPanicked) {
+            latestRef.current.playPreCountWord(
+              output.word,
+              delayMs,
+              output.source,
+              output.isAccented,
+            );
+          }
           break;
         case 'cue':
-          if (latestRef.current.cueVolume > 0) {
-            runAfter(() => latestRef.current.onCue?.(output.text), delayMs - CUE_LEAD_MS);
+          if (latestRef.current.cueVolume > 0 && !latestRef.current.isPanicked) {
+            runAfter(() => {
+              // A cue that was handed over just before panic mode started is dropped too
+              if (!latestRef.current.isPanicked) {
+                latestRef.current.onCue?.(output.text);
+              }
+            }, delayMs - CUE_LEAD_MS);
           }
           break;
       }
@@ -404,6 +422,8 @@ export function useSequencerTransport({
       startWall: performance.now(),
     });
 
+    transportRef.current = transport;
+
     const poll = () => {
       try {
         for (const output of transport.poll(performance.now())) {
@@ -420,8 +440,15 @@ export function useSequencerTransport({
     return () => {
       clearInterval(intervalId);
       clearPendingTimeouts();
+      transportRef.current = null;
     };
   }, [clearPendingTimeouts, handleOutput, isRunning]);
+
+  useEffect(() => {
+    if (isPanicked) {
+      transportRef.current?.panic();
+    }
+  }, [isPanicked]);
 
   // Initialize audio context
   useEffect(() => {

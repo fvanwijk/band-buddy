@@ -123,6 +123,54 @@ describe('MetronomeControl', () => {
     });
   });
 
+  describe('panic button', () => {
+    const startPlaying = async (props: Partial<MetronomeControlProps> = {}) => {
+      const user = userEvent.setup();
+      await renderComponent(props);
+      await user.click(
+        await screen.findByTitle('Start metronome, long press to choose a start point'),
+      );
+
+      return user;
+    };
+
+    it('is only there while the metronome runs on a song with events', async () => {
+      await renderComponent();
+      expect(screen.queryByRole('button', { name: /^Panic/ })).not.toBeInTheDocument();
+
+      await userEvent.click(
+        await screen.findByTitle('Start metronome, long press to choose a start point'),
+      );
+      expect(await screen.findByRole('button', { name: /^Panic/ })).toBeInTheDocument();
+    });
+
+    it('is not there for a song without events', async () => {
+      await startPlaying({ events: [] });
+
+      expect(screen.queryByRole('button', { name: /^Panic/ })).not.toBeInTheDocument();
+    });
+
+    it('turns off the events and the MIDI triggers until the metronome stops', async () => {
+      const onBeatChange = vi.fn();
+      const user = await startPlaying({ onBeatChange });
+      expect(getLastTransportProps()).toMatchObject({ isPanicked: false, onBeatChange });
+
+      await user.click(await screen.findByRole('button', { name: /^Panic/ }));
+
+      expect(getLastTransportProps()).toMatchObject({ isPanicked: true, isRunning: true });
+      expect(getLastTransportProps().onBeatChange).toBeUndefined();
+      expect(screen.getByRole('button', { name: /^Panic/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      await user.click(screen.getByTitle('Stop metronome'));
+      await user.click(screen.getByTitle(/^Start metronome/));
+
+      expect(getLastTransportProps()).toMatchObject({ isPanicked: false, onBeatChange });
+    });
+  });
+
   it('starts from the selected cue', async () => {
     const user = userEvent.setup();
     await renderComponent();

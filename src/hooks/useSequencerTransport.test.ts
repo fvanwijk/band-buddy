@@ -182,6 +182,61 @@ describe('useSequencerTransport', () => {
     expect(onCue).toHaveBeenCalledExactlyOnceWith('Go');
   });
 
+  describe('panic mode', () => {
+    const panicProps = {
+      cueVolume: 50,
+      events: [
+        createCueEvent({ measure: 2, text: 'Verse' }),
+        createTempoChangeEvent({ bpm: 60, measure: 3 }),
+      ],
+    };
+
+    it('drops the cues and tempo changes of the song but keeps the clicks going', () => {
+      const { rerender, result } = renderTransport(panicProps);
+      advance(500);
+
+      rerender({ ...panicProps, isPanicked: true });
+      // Measure 2 starts after 2 s, measure 3 after 4 s: at 120 BPM that is where the tempo changes
+      advance(3600);
+
+      expect(onCue).not.toHaveBeenCalled();
+      expect(result.current).toEqual({ currentBeat: 1, currentMeasure: 3 });
+
+      // The tempo of the song stays 120 BPM, so measure 4 is 2 s later and not 4 s
+      advance(2000);
+      expect(result.current).toEqual({ currentBeat: 1, currentMeasure: 4 });
+    });
+
+    it('drops a cue that was already handed over', () => {
+      const { rerender } = renderTransport({
+        ...panicProps,
+        events: [createCueEvent({ measure: 2, text: 'Verse' })],
+      });
+
+      // The cue is handed over 200 ms before its beat at 2 s, and spoken 50 ms later
+      advance(1820);
+      rerender({
+        ...panicProps,
+        events: [createCueEvent({ measure: 2, text: 'Verse' })],
+        isPanicked: true,
+      });
+      advance(500);
+
+      expect(onCue).not.toHaveBeenCalled();
+    });
+
+    it('stops reporting beats that trigger MIDI buttons when the caller leaves them out', () => {
+      const { rerender } = renderTransport(panicProps);
+      advance(1100);
+      onBeatChange.mockClear();
+
+      rerender({ ...panicProps, isPanicked: true, onBeatChange: undefined });
+      advance(2000);
+
+      expect(onBeatChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('leaves a cue on the first beat to the caller, as it is spoken before the pre count', () => {
     renderTransport({ cueVolume: 50, events: [createCueEvent({ text: 'Drums only' })] });
 

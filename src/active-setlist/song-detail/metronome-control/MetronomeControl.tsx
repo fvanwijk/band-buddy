@@ -12,6 +12,7 @@ import type { SongLanguage } from '../../../schemas';
 import type { CueEvent, MidiEvent, SongEvent } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { CueMenu } from './CueMenu';
+import { PanicButton } from './PanicButton';
 
 const isFirstBeat = ({ beat, measure }: { beat: number; measure: number }) =>
   measure === 1 && beat === 1;
@@ -59,6 +60,7 @@ export function MetronomeControl({
   const [isAnnouncing, setIsAnnouncing] = useState(false);
   const [isInlineButtonVisible, setIsInlineButtonVisible] = useState(true);
   const [isCueMenuOpen, setIsCueMenuOpen] = useState(false);
+  const [isPanicked, setIsPanicked] = useState(false);
   const [metronomePulseKey, setMetronomePulseKey] = useState(0);
   const [startPosition, setStartPosition] = useState<{ beat: number; measure: number }>();
   const inlineButtonRef = useRef<HTMLDivElement>(null);
@@ -130,10 +132,12 @@ export function MetronomeControl({
     cueOffsetBeats,
     cueVolume: hasBpm ? cueVolume : 0,
     events,
+    isPanicked,
     isRunning: hasBpm && isMetronomeRunning,
     metronomeVolume,
     midiOutput: metronomeOutput,
-    onBeatChange,
+    // The beats trigger the MIDI buttons of the song, which panic mode turns off
+    onBeatChange: isPanicked ? undefined : onBeatChange,
     onCue: handleCue,
     songCountVolume: hasBpm ? songCountVolume : 0,
     startPosition,
@@ -148,6 +152,7 @@ export function MetronomeControl({
 
   const startMetronome = (position?: { beat: number; measure: number }) => {
     setStartPosition(position);
+    setIsPanicked(false);
     setIsAnnouncing(false);
     setIsMetronomeRunning(true);
     setMetronomePulseKey((key) => key + 1);
@@ -193,6 +198,7 @@ export function MetronomeControl({
       cancelCueRef.current = null;
       setIsAnnouncing(false);
       setIsMetronomeRunning(false);
+      setIsPanicked(false);
       onStop?.();
       return;
     }
@@ -225,6 +231,12 @@ export function MetronomeControl({
     startMetronome();
   };
 
+  const renderPanicButton = () =>
+    isMetronomeRunning &&
+    sortedEvents.length > 0 && (
+      <PanicButton isPanicked={isPanicked} onPanic={() => setIsPanicked(true)} />
+    );
+
   const isFloating = !isInlineButtonVisible && !!floatingSlot;
 
   const renderToggleButton = () => (
@@ -249,30 +261,37 @@ export function MetronomeControl({
 
   return (
     <div className="flex items-center gap-2">
-      <div ref={inlineButtonRef} className="relative">
-        {renderToggleButton()}
-        {isCueMenuOpen && !isActive && !isFloating && (
-          <CueMenu
-            events={sortedEvents}
-            midiEvents={midiEvents}
-            onClose={closeCueMenu}
-            onSelect={handleEventSelect}
-          />
-        )}
+      <div className="flex items-center gap-2">
+        {renderPanicButton()}
+        <div ref={inlineButtonRef} className="relative">
+          {renderToggleButton()}
+          {isCueMenuOpen && !isActive && !isFloating && (
+            <CueMenu
+              events={sortedEvents}
+              midiEvents={midiEvents}
+              onClose={closeCueMenu}
+              onSelect={handleEventSelect}
+            />
+          )}
+        </div>
       </div>
       {isFloating &&
         createPortal(
-          <div className="relative">
-            {renderToggleButton()}
-            {isCueMenuOpen && !isActive && (
-              <CueMenu
-                className="right-0 left-auto"
-                events={sortedEvents}
-                midiEvents={midiEvents}
-                onClose={closeCueMenu}
-                onSelect={handleEventSelect}
-              />
-            )}
+          // The slot has no height, so the wrapper must not stretch to it
+          <div className="flex items-center gap-2 self-start">
+            {renderPanicButton()}
+            <div className="relative">
+              {renderToggleButton()}
+              {isCueMenuOpen && !isActive && (
+                <CueMenu
+                  className="right-0 left-auto"
+                  events={sortedEvents}
+                  midiEvents={midiEvents}
+                  onClose={closeCueMenu}
+                  onSelect={handleEventSelect}
+                />
+              )}
+            </div>
           </div>,
           floatingSlot,
         )}
