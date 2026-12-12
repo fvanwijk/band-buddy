@@ -164,98 +164,138 @@ export const createSongsTable = (): SongTable[] =>
     }),
   );
 
-export const createLyrics = (): string => `[Verse 1]
+export const createLyrics = (): string => `[Intro]
  
-B                      G#m
- Music is a world with-in itself,
-       G                     F#
-With a language we all under-stand.
-B                    G#m
- With an equal oppor-tunity,
-           G                           F# F7
-For all to sing, dance, and clap their ha-nds.
- 
- 
-Page 1/5
-[Bridge 1]
- 
-            E9      D#9    D9    C#9
-But just be-cause a record has a groove,
-      D9      D#9    E9
-Don't make it in the groove.
-            E9           D#9    D9     C#9
-But you can tell right a-way at letter A,
-         D9  D#9 E9    F9 F#9  F#7
-When the peo-ple start to move.
+Gm7                    C7      Gm7  C7    Gm7  C7
+Is this the real life? Is this just fan - ta - sy?
+F7          Cm7    F7          Bb        Cm7  Bb  F7   Bb
+Caught in a land - slide, no escape from re - a - li - ty.
+Gm7                  Bb7                 Eb
+Open your eyes, look up to the skies and see.
+Cm7                   F7
+I'm just a poor boy, I need no sympathy, because I'm
+B    Bb    A    Bb  B      Bb    A      Bb
+easy come, easy go, little high, little low.
+Eb          Bb/D       C#dim7         F7/C             Bb
+Any way the wind blows doesn't really matter to me, to me.
  
  
-[Chorus 1]
+[Verse 1]
  
-B                     Fm7-5 Emaj7                 C#m9 E/F#
- They can feel it all over, they can feel it all over people.
-B                     Fm7-5 Emaj7                 C#m9 E/F#
- They can feel it all over, they can feel it all over people.
+Bb           Gm                  Cm
+Mama,   just killed a man, put a gun against his head,
+          Cm7               F7
+pulled my trigger, now he's dead.
+Bb               Gm              Cm
+Mama,   life had just begun, but now I've gone and
+Eb/Cb     Eb/Bb  Am7-5   Abmaj7  Eb/G
+thrown it all    away.
  
  
-[Interlude]
+[Chorus]
+ 
+Eb    Bb/D  Cm          Fm           Eaug Ab/Eb  Dm7-5
+Mama, ooh_______ didn't mean to make you  cry.
+   Bb7                            Eb            Bb/D      Cm
+If I'm not back again this time tomorrow, carry on, carry on
+      Abm            Eb          Ab  Eb  Ebdim  Fm7  Bb
+as if nothing really matters.
  
  
 [Verse 2]
  
-B                      G#m
- Music knows it is and always will,
-Page 2/5
-          G                               F#
-Be one of the things that life just won't quit.
-B                             G#m
- But here are some of music's pioneers,
-               G                   F#  F7
-That time will not allow us to for-get;
+Bb             Gm                   Cm
+Too late,   my time has come, sends shivers down my spine,
+       Cm7            F7
+body's aching all the time.
+Bb                      Gm               Cm
+Goodbye everybody, I've got to go, gotta leave you all
+  Eb/Cb    Eb/Bb Am7-5     Abmaj7  Eb/G
+Behind and fa - ace the truth.
  
  
-[Bridge 2]
+[Chorus]
  
-            E9     D#9     D9    C#9
-For there's Basie, Miller, Satch-mo,
-        D9      D#9      E9
-And the King of all, Sir Duke.
-           E9         D#9    D9      C#9
-And with a voice like Ella's ringing out,
-           D9  D#9 E9   F9  F#9  F#7
-There's no way the band can lose.
+Eb    Bb/D  Cm    Fm         Eaug Ab/Eb  Dm7-5
+Mama, ooh_______  I don't wanna die,
+  Bb7
+I sometimes wish I'd never been born at all
  
  
-[Chorus 2]
+[Solo]
  
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
+Eb  Bb/D  Cm  Fm Eaug Ab/Eb Dm7-5  Bb7
+Eb  Bb/D  Cm  Fm Eaug Ab/Eb Dm7-5
+Db Db/C Db/Cb Db/Bb
+ 
+ 
+[Opera]
+ 
+A     D A     Adim   A     D    A    Adim
+      I see a little silhouetto of a man.
+A     D      A     D      A        Adim   A  D  A
+Scaramouche, Scaramouche, will you do the Fandango?
+Db/Ab           Ab7        C/G        E7          A
+Thunderbolt and lightning, very, very fright'ning me.
+N.C.
+Gallileo, Gallileo, Gallileo, Gallileo - Gallileo Figaro, Magnifico-oh-oh-oh-oh...
+ 
+B   Bb     A    Bb   B    Bb   A     Bb
+I'm just a poor boy, no - body loves me.
+Ab/Eb Eb     Ebdim Eb  Ab/Eb  Eb   Ebdim     Eb
+He's  just a poor  boy from a poor fam - i - ly.
+Ab            Eb/G           F7       Bb
+Spare him his life from this monstrosity.
+Ab  Eb/G  F#dim  Fm7
+ 
+B    Bb    A    Bb  B        Bb     A    Bb    Eb    Bb
+Easy come, easy go, will you let me go?  Bis - mil - lah!
+Eb  Bb      Eb/Bb  Bb7  Eb/Bb Bb    Eb
+No, we will not    let  you   go. - Let him go!  Bismillah!
+Eb
+We will not let you go. - Let him go!  Bismillah!  We will not let you go. - Let me go.
+Eb
+Will not let you go. - Let me go.  Will not let you go. - Let me go.
+ 
+F#7
+Oh-oh-oh-oh...
+ 
+Bm  A7  D   Db7 Gb7 Bb7 Eb  N.C.
+No, no, no, no, no, no, no. Oh, mamma mia, mamma mia,
+Eb    Ab/Eb  Eb  Ddim  Cm7  Bb7    Eb  Ab        D7         Gm       Bb7
+Mamma mi  -  a,  let   me   go.  Beelzebub has a devil put aside for me,
+Bb7
+for me, for meeeeee!
  
  
 [Interlude]
  
+| Eb  | Eb  | Eb  | F   |
+
+Bb                                   Eb         Bb     Db
+   So you think you can stone me and spit in my eye.
+Bb                                  Eb7         Ab
+   So you think you can love me and leave me to die.
+Fm     Bb     Fm                      Bb
+Oh,    baby,     can't do this to me, baby.
+Fm             Bb   Fm             Bb          Eb
+Just gotta get out, just gotta get right outta here.
+ 
+| (Eb) | Eb  | Eb  | F  |
+| Gb Ab A | B7  | Ab7 | Bb7 ...
  
  
-[Chorus 3]
+[Outro]
  
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7                C#m9 E/F#
- You can feel it all over, you can feel it all over people.
-B                    Fm7-5 Emaj7              C#m9        E/F#
- You can feel it all over, I can feel it all over, all o-ver now, people.
+Eb    Bb/D    Cm   Bdim7 Cm    Bdim7 Cm   Bb7  Eb  D   Gm   Ab   Eb
+Ooh______________  Ooh   yeah, ooh   yeah
+Cm             Gm       Cm         Gm
+Nothing really matters, anyone can see.
+Cm             Abm      Ab/Bb                     Eb
+Nothing really matters, nothing really matters to me.
  
-B                     Fm7-5 Emaj7                   C#m9     E/F#
- They can feel it all over, come on; let's feel it all over people.
-B                    Fm7-5 Emaj7          C#m9 E/F#
- You can feel it all over, everybody all over people.
+Eb  Ab  Eb  Ebdim7
+Bb/D  Bbm/Db  C7  C7-9  C7  F
  
- 
-[Outro]`;
+Bb  F       Abdim Gm7    F
+Any way the wind  blows.`;
