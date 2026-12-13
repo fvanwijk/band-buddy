@@ -97,7 +97,7 @@ export default defineConfig({
         ],
         name: 'BandBuddy',
         short_name: 'BandBuddy',
-        theme_color: '#009966',
+        theme_color: '#0f172b',
       },
       registerType: 'autoUpdate',
       workbox: {
