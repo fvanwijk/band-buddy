@@ -91,7 +91,7 @@ export default defineConfig({
           {
             purpose: 'maskable',
             sizes: '512x512',
-            src: 'pwa-maskable-512x512.png',
+            src: 'pwa-512x512.png',
             type: 'image/png',
           },
         ],
