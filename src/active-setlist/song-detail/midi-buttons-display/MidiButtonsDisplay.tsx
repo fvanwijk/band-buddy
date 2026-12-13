@@ -1,12 +1,13 @@
 import { IconBinary } from '@tabler/icons-react';
 
-import type { Instrument, MidiEvent } from '../../../types';
+import type { Instrument, MidiEvent, SongEvent } from '../../../types';
 import { Alert } from '../../../ui/Alert';
 import { Button } from '../../../ui/Button';
 import { EmptyStateBlock } from '../../../ui/empty-state-block/EmptyStateBlock';
 import { cn } from '../../../utils/cn';
 import { MidiInstrumentIndicator } from './midi-instrument-indicator/MidiInstrumentIndicator';
 import { MidiSongChangeIndicator } from './midi-song-change-indicator/MidiSongChangeIndicator';
+import { SongEventTimeline } from './song-event-timeline/SongEventTimeline';
 import { useMidiButtonFadeOut } from './useMidiButtonFadeOut';
 
 export type MidiButtonsDisplayProps = {
@@ -16,6 +17,7 @@ export type MidiButtonsDisplayProps = {
   isInstrumentOnline?: (instrumentId: string) => boolean;
   midiEvents?: MidiEvent[];
   onTriggerEvent?: (event: MidiEvent) => void;
+  songEvents?: SongEvent[];
 };
 
 export function MidiButtonsDisplay({
@@ -25,6 +27,7 @@ export function MidiButtonsDisplay({
   isInstrumentOnline,
   midiEvents,
   onTriggerEvent,
+  songEvents,
 }: MidiButtonsDisplayProps) {
   const getFadeOutStyle = useMidiButtonFadeOut(highlightedMidiEventId);
 
@@ -50,10 +53,10 @@ export function MidiButtonsDisplay({
           const instrumentIds = [...new Set(event.events.map((action) => action.instrumentId))];
 
           return (
-            <div key={event.id} className="relative">
+            <div key={event.id} className="relative flex">
               <Button
                 className={cn(
-                  'h-24 w-full rounded-lg text-xl! transition-all',
+                  'min-h-24 w-full flex-1 rounded-lg px-3 py-5 text-xl! transition-all',
                   highlightedMidiEventId === event.id &&
                     'border-brand-300! bg-brand-400/30! ring-2 ring-brand-300/80',
                 )}
@@ -89,7 +92,17 @@ export function MidiButtonsDisplay({
           );
         })}
       </div>
-      <p className="text-xs text-slate-500">
+      {songEvents && songEvents.length > 0 && (
+        <SongEventTimeline
+          getButtonStyle={getFadeOutStyle}
+          highlightedMidiEventId={highlightedMidiEventId}
+          isDisabled={isDisabled}
+          midiEvents={midiEvents}
+          onTriggerEvent={onTriggerEvent}
+          songEvents={songEvents}
+        />
+      )}
+      <p className="mb-4 text-xs text-slate-500">
         Click buttons to send MIDI program change events to the selected instrument.
       </p>
     </div>

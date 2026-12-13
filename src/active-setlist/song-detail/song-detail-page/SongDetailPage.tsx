@@ -322,6 +322,7 @@ export function SongDetailPage() {
             isInstrumentOnline={isInstrumentOnline}
             midiEvents={currentSong.midiEvents}
             onTriggerEvent={handleTriggerMidiEvent}
+            songEvents={currentSong.events}
           />
         </div>
       ),

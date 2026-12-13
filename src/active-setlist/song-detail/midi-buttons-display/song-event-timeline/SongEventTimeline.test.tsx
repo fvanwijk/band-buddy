@@ -1,0 +1,56 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vite-plus/test';
+
+import {
+  createCueEvent,
+  createMidiButtonEvent,
+  createTempoChangeEvent,
+} from '../../../../mocks/songEvents';
+import { createMidiEvent } from '../../../../mocks/songs';
+import { SongEventTimeline, type SongEventTimelineProps } from './SongEventTimeline';
+
+describe('SongEventTimeline', () => {
+  const renderComponent = (props: Partial<SongEventTimelineProps> = {}) =>
+    render(
+      <SongEventTimeline
+        midiEvents={[createMidiEvent({ id: '1', label: 'Piano' })]}
+        songEvents={[
+          createMidiButtonEvent({ beat: 3, id: 'b', measure: 9, midiEventId: '1' }),
+          createCueEvent({ beat: 1, id: 'a', measure: 5, text: 'Chorus' }),
+          createTempoChangeEvent({ bpm: 90, id: 'c', measure: 5 }),
+        ]}
+        {...props}
+      />,
+    );
+
+  it('lists events by position, with MIDI events as buttons and other events as text', () => {
+    renderComponent();
+
+    const groups = within(screen.getByRole('region', { name: 'Song events' })).getAllByText(
+      /^(\d+|M\d+:B\d+)$/,
+    );
+    expect(groups.map((group) => group.textContent)).toEqual(['5', 'M9:B3']);
+    expect(screen.getByText('Chorus')).toBeInTheDocument();
+    expect(screen.getByText('Tempo change 90 BPM')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Piano' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chorus' })).not.toBeInTheDocument();
+  });
+
+  it('triggers the MIDI event when its button is clicked', async () => {
+    const user = userEvent.setup();
+    const midiEvent = createMidiEvent({ id: '1', label: 'Piano' });
+    const onTriggerEvent = vi.fn();
+    renderComponent({ midiEvents: [midiEvent], onTriggerEvent });
+
+    await user.click(screen.getByRole('button', { name: 'Piano' }));
+
+    expect(onTriggerEvent).toHaveBeenCalledWith(midiEvent);
+  });
+
+  it('disables buttons whose MIDI device is not available', () => {
+    renderComponent({ isDisabled: () => true });
+
+    expect(screen.getByRole('button', { name: 'Piano' })).toBeDisabled();
+  });
+});

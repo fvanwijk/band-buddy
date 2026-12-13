@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 
+import { getEventLabel } from '../../../song-events/getEventLabel';
 import { eventTypeColors, eventTypeInfo } from '../../../songs/form/events/eventTypeInfo';
 import type { MidiEvent, SongEvent } from '../../../types';
 import { cn } from '../../../utils/cn';
@@ -11,20 +12,6 @@ type CueMenuProps = {
   midiEvents?: MidiEvent[];
   onClose: () => void;
   onSelect: (event: SongEvent) => void;
-};
-
-// Events without text fall back to a description of what they do
-const getEventLabel = (event: SongEvent, midiEventLabels: Map<string, string>): string => {
-  switch (event.type) {
-    case 'cue':
-      return event.text;
-    case 'midiButton':
-      return midiEventLabels.get(event.midiEventId) ?? eventTypeInfo.midiButton.label;
-    case 'tempoChange':
-      return `${eventTypeInfo.tempoChange.label} ${event.bpm} BPM`;
-    case 'timeSignatureChange':
-      return `${eventTypeInfo.timeSignatureChange.label} ${event.timeSignature}`;
-  }
 };
 
 export const CueMenu: FC<CueMenuProps> = ({ className, events, midiEvents, onClose, onSelect }) => {
