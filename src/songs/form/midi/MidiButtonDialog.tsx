@@ -90,7 +90,7 @@ export function MidiButtonDialog({
     mode: 'all',
   });
 
-  const { append, fields, remove } = useFieldArray({
+  const { append, fields, move, remove } = useFieldArray({
     control,
     name: 'events',
   });
@@ -183,12 +183,16 @@ export function MidiButtonDialog({
 
             {fields.map((field, index) => (
               <MidiEventRow
+                canMoveDown={index < fields.length - 1}
+                canMoveUp={index > 0}
                 canRemove={fields.length > 1}
                 errors={errors}
                 index={index}
                 instrumentOptions={instrumentOptions}
                 instruments={instruments}
                 key={field.id}
+                onMoveDown={() => move(index, index + 1)}
+                onMoveUp={() => move(index, index - 1)}
                 onRemove={() => remove(index)}
                 register={register}
                 selectedAction={selectedEvents[index]}

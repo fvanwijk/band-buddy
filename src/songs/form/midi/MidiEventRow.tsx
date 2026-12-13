@@ -1,4 +1,10 @@
-import { IconKeyboard, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconKeyboard,
+  IconPlayerPlay,
+  IconTrash,
+} from '@tabler/icons-react';
 import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 
@@ -21,11 +27,15 @@ import type { FormData, MidiAction, MidiActionType, RowErrors } from './midiEven
 import { useProgramOptions } from './useProgramOptions';
 
 type MidiEventRowProps = {
+  canMoveDown: boolean;
+  canMoveUp: boolean;
   canRemove: boolean;
   errors: FieldErrors<FormData>;
   index: number;
   instrumentOptions: Array<{ label: string; value: string }>;
   instruments: Instrument[];
+  onMoveDown: () => void;
+  onMoveUp: () => void;
   onRemove: () => void;
   register: UseFormRegister<FormData>;
   selectedAction?: MidiAction;
@@ -38,11 +48,15 @@ function getActionType(action: MidiAction | undefined): MidiActionType {
 }
 
 export function MidiEventRow({
+  canMoveDown,
+  canMoveUp,
   canRemove,
   errors,
   index,
   instrumentOptions,
   instruments,
+  onMoveDown,
+  onMoveUp,
   onRemove,
   register,
   selectedAction,
@@ -221,6 +235,28 @@ export function MidiEventRow({
       )}
 
       <div className="flex items-end justify-end gap-2">
+        <Button
+          disabled={!canMoveUp}
+          isIcon
+          onClick={onMoveUp}
+          title="Move MIDI event row up"
+          type="button"
+          variant="outlined"
+        >
+          <IconArrowUp className="h-4 w-4" />
+        </Button>
+
+        <Button
+          disabled={!canMoveDown}
+          isIcon
+          onClick={onMoveDown}
+          title="Move MIDI event row down"
+          type="button"
+          variant="outlined"
+        >
+          <IconArrowDown className="h-4 w-4" />
+        </Button>
+
         <Button
           aria-label="Key binding"
           aria-pressed={isLearning}

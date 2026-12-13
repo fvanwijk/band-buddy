@@ -141,6 +141,36 @@ describe('MidiButtonDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('reorders MIDI event rows and submits them in the new order', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    renderComponent({
+      initialData: {
+        events: [
+          { instrumentId: '0', programChange: 8 },
+          { instrumentId: '0', programChange: 9 },
+        ],
+        label: 'Piano',
+      },
+      onSubmit,
+    });
+
+    expect(screen.getAllByRole('button', { name: 'Move MIDI event row up' })[0]).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: 'Move MIDI event row down' })[1]).toBeDisabled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Move MIDI event row down' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Update button' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      events: [
+        { instrumentId: '0', programChange: 9 },
+        { instrumentId: '0', programChange: 8 },
+      ],
+      label: 'Piano',
+    });
+  });
+
   it('submits NRPN action data', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
