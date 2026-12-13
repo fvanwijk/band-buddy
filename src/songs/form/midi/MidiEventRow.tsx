@@ -1,9 +1,10 @@
-import { IconPlayerPlay, IconTrash } from '@tabler/icons-react';
+import { IconKeyboard, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
 import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
+import { type MidiLearnCandidate, useMidiLearn } from '../../../midi/useMidiLearn';
 import type { Instrument } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { SelectField } from '../../../ui/form/SelectField';
@@ -13,6 +14,7 @@ import {
   getInstrumentControlChangeValueOptions,
 } from './instrumentMidiLookupTables';
 import { MidiEventRowActionDetails } from './MidiEventRowActionDetails';
+import { MidiEventRowLearnPanel } from './MidiEventRowLearnPanel';
 import { MidiEventRowMessageField } from './MidiEventRowMessageField';
 import type { FormData, MidiAction, MidiActionType, RowErrors } from './midiEventRowShared';
 import { useProgramOptions } from './useProgramOptions';
@@ -99,6 +101,28 @@ export function MidiEventRow({
     setValue(`${basePath}.valueMsb`, 0);
   };
 
+  const handleLearnSelect = (candidate: MidiLearnCandidate) => {
+    const basePath = `events.${index}` as const;
+
+    setValue(`${basePath}.instrumentId`, selectedInstrumentId || instruments[0]?.id || '');
+    setValue(`${basePath}.type`, candidate.type);
+
+    if (candidate.type === 'programChange') {
+      setValue(`${basePath}.programChange`, candidate.programChange);
+      return;
+    }
+
+    setValue(`${basePath}.controller`, candidate.controller);
+    setValue(`${basePath}.value`, candidate.value);
+  };
+
+  const learn = useMidiLearn({
+    deviceId: selectedInstrument?.midiOutId,
+    onSelect: handleLearnSelect,
+  });
+  const isLearning = learn.status !== 'idle';
+  const canLearn = isReady && isSupported && !!selectedInstrument?.midiOutId;
+
   return (
     <div className="space-y-3 rounded-xl border border-slate-700/80 p-3">
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
@@ -163,7 +187,35 @@ export function MidiEventRow({
         />
       </div>
 
+      {learn.status !== 'idle' && selectedInstrument && (
+        <MidiEventRowLearnPanel
+          candidates={learn.candidates}
+          instrumentName={selectedInstrument.name}
+          onCancel={learn.cancel}
+          onSelect={learn.select}
+          status={learn.status}
+        />
+      )}
+
       <div className="flex items-end justify-end gap-2">
+        <Button
+          aria-label="Key binding"
+          aria-pressed={isLearning}
+          color={isLearning ? 'primary' : 'default'}
+          disabled={!canLearn}
+          isIcon
+          onClick={isLearning ? learn.cancel : learn.start}
+          title={
+            selectedInstrument?.midiOutId
+              ? 'Key binding: press a button on the instrument'
+              : 'Key binding requires a MIDI output on the instrument'
+          }
+          type="button"
+          variant="outlined"
+        >
+          <IconKeyboard className="h-4 w-4" />
+        </Button>
+
         <Button
           disabled={!isReady || !isSupported || !output || !selectedAction}
           isIcon
