@@ -109,6 +109,7 @@ export const songTableSchema = z.object({
   notes: z.string().optional(),
   sheetMusicFilename: z.string().optional(),
   spotifyId: z.string().optional(),
+  syncMasterClock: z.boolean().optional(),
   textNotesCanvasPaths: z.string().optional(), // Stored as JSON string
   timeSignature: z.string().optional(),
   title: z.string(),

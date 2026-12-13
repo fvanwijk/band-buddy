@@ -8,6 +8,7 @@ import { useGetHideEmptyTabs } from '../../../api/useSettings';
 import { useGetSongs } from '../../../api/useSong';
 import { useSpotify } from '../../../contexts/SpotifyContext';
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
+import { useMidiClock } from '../../../midi/useMidiClock';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
 import { songDetailTabSchema } from '../../../schemas';
 import { isLyricsTransposed } from '../../../songs/getDisplayedKey';
@@ -140,6 +141,22 @@ export function SongDetailPage() {
   if (!currentSong) {
     throw new Error('Song not found');
   }
+
+  // Every online instrument (deduplicated by device) follows the master clock of the song
+  const clockOutputs = useMemo(() => {
+    if (!isSupported || !isReady) {
+      return [];
+    }
+
+    const outputIds = new Set(instruments.map((instrument) => instrument.midiInId));
+    return outputs.filter((output) => outputIds.has(output.id));
+  }, [instruments, isReady, isSupported, outputs]);
+
+  useMidiClock({
+    bpm: currentSong.bpm,
+    isEnabled: !!currentSong.syncMasterClock,
+    outputs: clockOutputs,
+  });
 
   const midiEventsById = useMemo(
     () => new Map((currentSong.midiEvents || []).map((event) => [event.id, event])),

@@ -95,6 +95,25 @@ describe('useSequencerTransport', () => {
     ]);
   });
 
+  it('continues in the new tempo when the BPM changes during playback', () => {
+    const { rerender } = renderTransport();
+    advance(2100);
+    onBeatChange.mockClear();
+
+    rerender({ bpm: 60, isRunning: true });
+    advance(850);
+    expect(onBeatChange).not.toHaveBeenCalled();
+
+    advance(150);
+    expect(onBeatChange.mock.calls).toEqual([[2, 2]]);
+
+    advance(1000);
+    expect(onBeatChange.mock.calls).toEqual([
+      [2, 2],
+      [3, 2],
+    ]);
+  });
+
   it('reports compound beats without reporting their metronome subdivisions', () => {
     renderTransport({ bpm: 60, timeSignature: '6/8' });
     advance(2100);

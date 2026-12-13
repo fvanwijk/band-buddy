@@ -429,4 +429,23 @@ describe('SongForm', () => {
       undefined,
     );
   });
+
+  it('should save the master clock sync option', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderComponent({ initialData: createSong(), onSubmit }, '0');
+
+    const checkbox = await screen.findByRole('checkbox', {
+      name: 'Sync master clock of instruments',
+    });
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ syncMasterClock: true }),
+      undefined,
+    );
+  });
 });

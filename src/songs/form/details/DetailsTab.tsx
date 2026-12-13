@@ -91,19 +91,26 @@ export const DetailsTab: FC<DetailsTabProps> = ({
       />
 
       <div className="flex flex-col gap-6 sm:flex-row">
-        <InputField
-          error={errors.bpm}
-          label="BPM"
-          max="200"
-          min="0"
-          placeholder="Enter BPM (0-200)"
-          {...register('bpm', {
-            max: { message: 'BPM must be at most 200', value: 200 },
-            min: { message: 'BPM must be at least 0', value: 0 },
-            valueAsNumber: true,
-          })}
-          type="number"
-        />
+        <div className="space-y-2">
+          <InputField
+            error={errors.bpm}
+            label="BPM"
+            max="200"
+            min="0"
+            placeholder="Enter BPM (0-200)"
+            {...register('bpm', {
+              max: { message: 'BPM must be at most 200', value: 200 },
+              min: { message: 'BPM must be at least 0', value: 0 },
+              valueAsNumber: true,
+            })}
+            type="number"
+          />
+          <Checkbox label="Sync master clock of instruments" {...register('syncMasterClock')} />
+          <p className="text-xs text-slate-500">
+            Sends MIDI clock at this BPM to all online instruments when the song is selected.
+            Instruments must be set to follow external MIDI clock.
+          </p>
+        </div>
         <fieldset>
           <legend className="sr-only mb-1.5 text-sm font-medium text-slate-300">Duration</legend>
           <div className="flex items-center gap-2">

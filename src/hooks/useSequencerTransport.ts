@@ -2,9 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Output } from 'webmidi';
 
 import { registerOutboundMidiMessage } from '../midi/midiEventLogBus';
-import { buildSongMap } from '../song-events/songMap';
+import { buildSongMap, findSegmentByMeasure } from '../song-events/songMap';
 import { createSongTransport, CUE_LEAD_MS, POLL_INTERVAL_MS } from '../song-events/songTransport';
-import type { ClickAccent, SongTransport, TransportOutput } from '../song-events/songTransport';
+import type {
+  ClickAccent,
+  SongTransport,
+  SongTransportOptions,
+  TransportOutput,
+} from '../song-events/songTransport';
 import type { SongEvent } from '../types';
 import type { MidiNoteEvent } from '../vendor/signal-player';
 import { loadPreCountBuffers } from './preCount';
@@ -112,6 +117,9 @@ export function useSequencerTransport({
   const audioContextRef = useRef<AudioContext | null>(null);
   const preCountBuffersRef = useRef<Record<PreCountWord, AudioBuffer> | null>(null);
   const transportRef = useRef<SongTransport | null>(null);
+  // The BPM the running transport was built with, and the last beat it handed over
+  const runBpmRef = useRef(0);
+  const lastBeatRef = useRef<{ beat: number; measure: number; timestamp: number } | null>(null);
   const [currentBeat, setCurrentBeat] = useState(0);
   const [currentMeasure, setCurrentMeasure] = useState(0);
 
@@ -305,7 +313,8 @@ export function useSequencerTransport({
   );
 
   // The playback loop lives as long as a run does, so it reads the latest props through a ref.
-  // Settings that only apply when a run starts (like the tempo) aren't picked up while running.
+  // Settings that only apply when a run starts aren't picked up while running. The tempo is the
+  // exception, it is applied to the running transport by a separate effect.
   const latestRef = useRef({
     bpm: safeBpm,
     cueOffsetBeats,
@@ -337,6 +346,28 @@ export function useSequencerTransport({
     timeSignature,
   };
 
+  const createTransport = useCallback(
+    ({ startPosition, startWall }: Pick<SongTransportOptions, 'startPosition' | 'startWall'>) => {
+      const latest = latestRef.current;
+      // The spoken parts are fixed when playback starts so toggling them mid-song has no effect
+      return createSongTransport({
+        cueOffsetBeats: latest.cueOffsetBeats,
+        events: latest.events,
+        // A transport that continues a run has no pre count
+        isPreCountEnabled: latest.isPreCountEnabled && !lastBeatRef.current,
+        isSpokenEnabled: latest.isSpokenEnabled,
+        map: buildSongMap({
+          bpm: latest.bpm,
+          events: latest.events,
+          timeSignature: latest.timeSignature,
+        }),
+        startPosition: startPosition ?? latest.startPosition,
+        startWall,
+      });
+    },
+    [],
+  );
+
   const handleOutput = useCallback(
     (output: TransportOutput) => {
       const delayMs = Math.max(0, output.timestamp - performance.now());
@@ -347,6 +378,7 @@ export function useSequencerTransport({
 
           if (output.position) {
             const { beat, measure } = output.position;
+            lastBeatRef.current = { beat, measure, timestamp: output.timestamp };
             setCurrentMeasure(measure);
             setCurrentBeat(beat);
             latestRef.current.onBeatChange?.(beat, measure);
@@ -406,27 +438,13 @@ export function useSequencerTransport({
       return;
     }
 
-    const latest = latestRef.current;
-    // The spoken parts are fixed when playback starts so toggling them mid-song has no effect
-    const transport = createSongTransport({
-      cueOffsetBeats: latest.cueOffsetBeats,
-      events: latest.events,
-      isPreCountEnabled: latest.isPreCountEnabled,
-      isSpokenEnabled: latest.isSpokenEnabled,
-      map: buildSongMap({
-        bpm: latest.bpm,
-        events: latest.events,
-        timeSignature: latest.timeSignature,
-      }),
-      startPosition: latest.startPosition,
-      startWall: performance.now(),
-    });
-
+    const transport = createTransport({ startWall: performance.now() });
     transportRef.current = transport;
+    runBpmRef.current = latestRef.current.bpm;
 
     const poll = () => {
       try {
-        for (const output of transport.poll(performance.now())) {
+        for (const output of transportRef.current?.poll(performance.now()) ?? []) {
           handleOutput(output);
         }
       } catch (error) {
@@ -440,9 +458,44 @@ export function useSequencerTransport({
     return () => {
       clearInterval(intervalId);
       clearPendingTimeouts();
+      lastBeatRef.current = null;
       transportRef.current = null;
     };
-  }, [clearPendingTimeouts, handleOutput, isRunning]);
+  }, [clearPendingTimeouts, createTransport, handleOutput, isRunning]);
+
+  // A changed BPM takes effect immediately: the transport continues on the beat after the last one
+  // in the new tempo. Clicks that were already handed over keep playing.
+  useEffect(() => {
+    const lastBeat = lastBeatRef.current;
+    if (!isRunning || !transportRef.current || !lastBeat || runBpmRef.current === safeBpm) {
+      return;
+    }
+
+    const { events, timeSignature } = latestRef.current;
+    const oldMap = buildSongMap({ bpm: runBpmRef.current, events, timeSignature });
+    const newMap = buildSongMap({ bpm: safeBpm, events, timeSignature });
+    const oldSegment = findSegmentByMeasure(oldMap, lastBeat.measure);
+    const segment = findSegmentByMeasure(newMap, lastBeat.measure);
+    runBpmRef.current = safeBpm;
+
+    // The song is in a part with its own tempo, which the BPM of the song doesn't change
+    if (oldSegment.bpm === segment.bpm) {
+      return;
+    }
+
+    const isLastBeatOfMeasure = lastBeat.beat >= segment.beatsPerMeasure;
+    const transport = createTransport({
+      startPosition: {
+        beat: isLastBeatOfMeasure ? 1 : lastBeat.beat + 1,
+        measure: isLastBeatOfMeasure ? lastBeat.measure + 1 : lastBeat.measure,
+      },
+      startWall: Math.max(performance.now(), lastBeat.timestamp + 60_000 / segment.bpm),
+    });
+    if (latestRef.current.isPanicked) {
+      transport.panic();
+    }
+    transportRef.current = transport;
+  }, [createTransport, currentMeasure, isRunning, safeBpm]);
 
   useEffect(() => {
     if (isPanicked) {

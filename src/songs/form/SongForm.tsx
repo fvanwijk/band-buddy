@@ -133,6 +133,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     'keyQuality',
     'language',
     'spotifyId',
+    'syncMasterClock',
     'timeSignature',
     'title',
     'transpose',
