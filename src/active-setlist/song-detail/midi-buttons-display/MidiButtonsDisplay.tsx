@@ -11,6 +11,7 @@ import { SongEventTimeline } from './song-event-timeline/SongEventTimeline';
 import { useMidiButtonFadeOut } from './useMidiButtonFadeOut';
 
 export type MidiButtonsDisplayProps = {
+  bpm?: number;
   highlightedMidiEventId?: string | null;
   instruments?: Instrument[];
   isDisabled?: (event: MidiEvent) => boolean;
@@ -18,9 +19,11 @@ export type MidiButtonsDisplayProps = {
   midiEvents?: MidiEvent[];
   onTriggerEvent?: (event: MidiEvent) => void;
   songEvents?: SongEvent[];
+  timeSignature?: string;
 };
 
 export function MidiButtonsDisplay({
+  bpm,
   highlightedMidiEventId,
   instruments,
   isDisabled,
@@ -28,6 +31,7 @@ export function MidiButtonsDisplay({
   midiEvents,
   onTriggerEvent,
   songEvents,
+  timeSignature,
 }: MidiButtonsDisplayProps) {
   const getFadeOutStyle = useMidiButtonFadeOut(highlightedMidiEventId);
 
@@ -94,12 +98,14 @@ export function MidiButtonsDisplay({
       </div>
       {songEvents && songEvents.length > 0 && (
         <SongEventTimeline
+          bpm={bpm}
           getButtonStyle={getFadeOutStyle}
           highlightedMidiEventId={highlightedMidiEventId}
           isDisabled={isDisabled}
           midiEvents={midiEvents}
           onTriggerEvent={onTriggerEvent}
           songEvents={songEvents}
+          timeSignature={timeSignature}
         />
       )}
       <p className="mb-4 text-xs text-slate-500">

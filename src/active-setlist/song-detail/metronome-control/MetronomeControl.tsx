@@ -11,6 +11,7 @@ import { type SpokenPart, useSpokenParts } from '../../../hooks/useSpokenParts';
 import type { SongLanguage } from '../../../schemas';
 import type { CueEvent, MidiEvent, SongEvent } from '../../../types';
 import { Button } from '../../../ui/Button';
+import { useSetPlaybackPosition } from '../playbackPosition';
 import { CueMenu } from './CueMenu';
 import { PanicButton } from './PanicButton';
 
@@ -143,6 +144,13 @@ export function MetronomeControl({
     startPosition,
     timeSignature,
   });
+
+  const setPlaybackPosition = useSetPlaybackPosition();
+  const isCounting = hasBpm && isMetronomeRunning && currentMeasure > 0;
+  useEffect(() => {
+    setPlaybackPosition(isCounting ? { beat: currentBeat, measure: currentMeasure } : null);
+  }, [currentBeat, currentMeasure, isCounting, setPlaybackPosition]);
+  useEffect(() => () => setPlaybackPosition(null), [setPlaybackPosition]);
 
   if (!bpm) {
     return null;

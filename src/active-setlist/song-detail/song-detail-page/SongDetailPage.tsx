@@ -26,6 +26,7 @@ import { FloatingMetronomeSlotContext } from '../metronome-control/floatingMetro
 import { MetronomeControl } from '../metronome-control/MetronomeControl';
 import { MidiButtonsDisplay } from '../midi-buttons-display/MidiButtonsDisplay';
 import { MixerButton } from '../mixer-button/MixerButton';
+import { createPlaybackPositionStore, PlaybackPositionContext } from '../playbackPosition';
 import { SettingsPanel } from '../settings-panel/SettingsPanel';
 import { SheetMusicTab } from '../sheet-music-tab/SheetMusicTab';
 import { SongStats } from '../song-stats/SongStats';
@@ -56,6 +57,7 @@ export function SongDetailPage() {
   const [fallbackSlot, setFallbackSlot] = useState<HTMLElement | null>(null);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const floatingSlotContext = useMemo(() => ({ setToolbarSlot }), []);
+  const [playbackPositionStore] = useState(createPlaybackPositionStore);
   const [highlightedMidiEventId, setHighlightedMidiEventId] = useState<string | null>(null);
   const lastAutoTriggerPositionRef = useRef<string | null>(null);
   const lastSongChangeTriggerRef = useRef<string | null>(null);
@@ -316,6 +318,7 @@ export function SongDetailPage() {
       content: (
         <div className="space-y-6">
           <MidiButtonsDisplay
+            bpm={currentSong.bpm}
             highlightedMidiEventId={highlightedMidiEventId}
             instruments={instruments}
             isDisabled={isMidiButtonDisabled}
@@ -323,6 +326,7 @@ export function SongDetailPage() {
             midiEvents={currentSong.midiEvents}
             onTriggerEvent={handleTriggerMidiEvent}
             songEvents={currentSong.events}
+            timeSignature={currentSong.timeSignature}
           />
         </div>
       ),
@@ -361,67 +365,69 @@ export function SongDetailPage() {
   );
 
   return (
-    <FloatingMetronomeSlotContext value={floatingSlotContext}>
-      <Page className={pagePaddingClass}>
-        <PageHeader
-          action={toolbar}
-          backPath="/play"
-          title={<div className="flex items-center gap-2">{currentSong.title}</div>}
-          subtitle={currentSong.artist}
-        />
+    <PlaybackPositionContext value={playbackPositionStore}>
+      <FloatingMetronomeSlotContext value={floatingSlotContext}>
+        <Page className={pagePaddingClass}>
+          <PageHeader
+            action={toolbar}
+            backPath="/play"
+            title={<div className="flex items-center gap-2">{currentSong.title}</div>}
+            subtitle={currentSong.artist}
+          />
 
-        {/* Without drawing tools the floating metronome button sticks to the right; -mb-6 cancels the page gap */}
-        <div
-          ref={setFallbackSlot}
-          className="sticky top-14 z-10 -mb-6 flex h-0 justify-end pt-2 pr-2"
-        />
+          {/* Without drawing tools the floating metronome button sticks to the right; -mb-6 cancels the page gap */}
+          <div
+            ref={setFallbackSlot}
+            className="sticky top-14 z-10 -mb-6 flex h-0 justify-end pt-2 pr-2"
+          />
 
-        {visibleTabs.length > 0 ? (
-          <Tabs activeTabId={selectedTab} onTabChange={handleTabChange} tabs={visibleTabs} />
-        ) : (
-          <EmptyStateBlock icon={<IconEyeOff className="h-8 w-8" />}>
-            No tabs with data. Add lyrics, sheet music, notes or MIDI buttons, or disable "Hide
-            empty tabs" in the settings.
-          </EmptyStateBlock>
-        )}
-
-        <nav className="fixed bottom-0 left-0 z-10 w-full bg-slate-950">
-          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 border-t border-slate-800 p-4">
-            {previousEntry && (
-              <Button
-                as={Link}
-                className="h-16 flex-1"
-                color="primary"
-                iconStart={<IconArrowLeft className="h-4 w-4" />}
-                state={songChangeTriggerState}
-                to={`/play/${setlistId}/${previousEntry.setlistSongId}`}
-                variant="outlined"
-              >
-                {previousSong?.title || 'Previous'}
-              </Button>
-            )}
-            {nextEntry && (
-              <Button
-                as={Link}
-                className="col-start-2 h-16 flex-1"
-                color="primary"
-                iconEnd={<IconArrowRight className="h-4 w-4" />}
-                state={songChangeTriggerState}
-                to={`/play/${setlistId}/${nextEntry.setlistSongId}`}
-                variant="outlined"
-              >
-                {nextSong?.title || 'Next'}
-              </Button>
-            )}
-          </div>
-          {isSpotifyPlayerVisible && (
-            <SpotifyPlayer durationSeconds={currentSong.duration} spotifyId={spotifyId} />
+          {visibleTabs.length > 0 ? (
+            <Tabs activeTabId={selectedTab} onTabChange={handleTabChange} tabs={visibleTabs} />
+          ) : (
+            <EmptyStateBlock icon={<IconEyeOff className="h-8 w-8" />}>
+              No tabs with data. Add lyrics, sheet music, notes or MIDI buttons, or disable "Hide
+              empty tabs" in the settings.
+            </EmptyStateBlock>
           )}
-          {isYoutubePlayerVisible && (
-            <YoutubePlayer durationSeconds={currentSong.duration} youtubeId={youtubeId} />
-          )}
-        </nav>
-      </Page>
-    </FloatingMetronomeSlotContext>
+
+          <nav className="fixed bottom-0 left-0 z-10 w-full bg-slate-950">
+            <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 border-t border-slate-800 p-4">
+              {previousEntry && (
+                <Button
+                  as={Link}
+                  className="h-16 flex-1"
+                  color="primary"
+                  iconStart={<IconArrowLeft className="h-4 w-4" />}
+                  state={songChangeTriggerState}
+                  to={`/play/${setlistId}/${previousEntry.setlistSongId}`}
+                  variant="outlined"
+                >
+                  {previousSong?.title || 'Previous'}
+                </Button>
+              )}
+              {nextEntry && (
+                <Button
+                  as={Link}
+                  className="col-start-2 h-16 flex-1"
+                  color="primary"
+                  iconEnd={<IconArrowRight className="h-4 w-4" />}
+                  state={songChangeTriggerState}
+                  to={`/play/${setlistId}/${nextEntry.setlistSongId}`}
+                  variant="outlined"
+                >
+                  {nextSong?.title || 'Next'}
+                </Button>
+              )}
+            </div>
+            {isSpotifyPlayerVisible && (
+              <SpotifyPlayer durationSeconds={currentSong.duration} spotifyId={spotifyId} />
+            )}
+            {isYoutubePlayerVisible && (
+              <YoutubePlayer durationSeconds={currentSong.duration} youtubeId={youtubeId} />
+            )}
+          </nav>
+        </Page>
+      </FloatingMetronomeSlotContext>
+    </PlaybackPositionContext>
   );
 }

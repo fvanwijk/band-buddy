@@ -1,30 +1,72 @@
-import type { CSSProperties, FC } from 'react';
+import { type CSSProperties, type FC, useEffect, useRef } from 'react';
 
 import { getEventLabel } from '../../../../song-events/getEventLabel';
 import { groupEventsByPosition } from '../../../../song-events/groupEventsByPosition';
+import { buildSongMap, positionToBeat } from '../../../../song-events/songMap';
 import { eventTypeColors, eventTypeInfo } from '../../../../songs/form/events/eventTypeInfo';
 import type { MidiEvent, SongEvent } from '../../../../types';
 import { Button } from '../../../../ui/Button';
 import { cn } from '../../../../utils/cn';
+import { usePlaybackPosition } from '../../playbackPosition';
 
 export type SongEventTimelineProps = {
+  bpm?: number;
   getButtonStyle?: (midiEventId: string) => CSSProperties | undefined;
   highlightedMidiEventId?: string | null;
   isDisabled?: (event: MidiEvent) => boolean;
   midiEvents: MidiEvent[];
   onTriggerEvent?: (event: MidiEvent) => void;
   songEvents: SongEvent[];
+  timeSignature?: string;
 };
 
 export const SongEventTimeline: FC<SongEventTimelineProps> = ({
+  bpm,
   getButtonStyle,
   highlightedMidiEventId,
   isDisabled,
   midiEvents,
   onTriggerEvent,
   songEvents,
+  timeSignature,
 }) => {
   const midiEventLabels = new Map(midiEvents.map((midiEvent) => [midiEvent.id, midiEvent.label]));
+  const groups = groupEventsByPosition(songEvents);
+  const position = usePlaybackPosition();
+  const currentRowRef = useRef<HTMLLIElement>(null);
+
+  // The row of the last event that has been reached
+  const currentIndex = position
+    ? groups.findLastIndex(
+        (group) =>
+          group.measure < position.measure ||
+          (group.measure === position.measure && group.beat <= position.beat),
+      )
+    : -1;
+
+  // How far the position is between the current and the next row, in beats so that tempo and time
+  // signature changes in between are accounted for. Rows that have passed are completely filled.
+  const getProgress = (index: number) => {
+    if (index < currentIndex) {
+      return 1;
+    }
+
+    const next = groups[index + 1];
+    if (index > currentIndex || !position || !next) {
+      return 0;
+    }
+
+    const map = buildSongMap({ bpm: bpm ?? 100, events: songEvents, timeSignature });
+    const start = positionToBeat(map, groups[index].measure, groups[index].beat);
+    const end = positionToBeat(map, next.measure, next.beat);
+    const current = positionToBeat(map, position.measure, position.beat);
+
+    return Math.min(1, Math.max(0, (current - start) / (end - start)));
+  };
+
+  useEffect(() => {
+    currentRowRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [currentIndex]);
 
   return (
     <section aria-label="Song events" className="space-y-2">
@@ -32,20 +74,38 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
         Song events
       </h3>
       <ol>
-        {groupEventsByPosition(songEvents).map((group) => (
-          <li key={group.key} className="group flex gap-3">
-            <span className="mt-1.5 flex h-10 w-14 shrink-0 items-center justify-end text-xs font-medium text-slate-400">
+        {groups.map((group, index) => (
+          <li
+            key={group.key}
+            ref={index === currentIndex ? currentRowRef : undefined}
+            aria-current={index === currentIndex ? 'step' : undefined}
+            className="group flex gap-3"
+          >
+            <span
+              className={cn(
+                'mt-1.5 flex h-10 w-14 shrink-0 items-center justify-end text-xs font-medium text-slate-400',
+                index <= currentIndex && 'text-slate-100',
+              )}
+            >
               {group.beat === 1 ? group.measure : `M${group.measure}:B${group.beat}`}
             </span>
-            {/* The line spans the full row so it reaches the next dot, only the first and last row end at their dot */}
             <div className="relative w-2.5 shrink-0">
               <span
                 className={cn(
                   'relative z-10 mt-[21px] block h-2.5 w-2.5 rounded-full',
+                  index <= currentIndex && 'ring-4 ring-white/30',
                   eventTypeColors[group.events[0].type].dot,
                 )}
               />
-              <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-700 group-first:top-[26px] group-last:bottom-[calc(100%-26px)]" />
+              {/* From this dot to the next one, which is the part of the row below the dot plus the part of the next row above its dot */}
+              {index < groups.length - 1 && (
+                <span className="absolute top-[26px] -bottom-[26px] left-1/2 w-px -translate-x-1/2 bg-slate-700">
+                  <span
+                    className="absolute inset-x-0 top-0 bg-white transition-[height] duration-300"
+                    style={{ height: `${getProgress(index) * 100}%` }}
+                  />
+                </span>
+              )}
             </div>
             <ul
               className={cn(

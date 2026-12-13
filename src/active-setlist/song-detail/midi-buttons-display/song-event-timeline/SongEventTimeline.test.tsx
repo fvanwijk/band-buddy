@@ -8,6 +8,7 @@ import {
   createTempoChangeEvent,
 } from '../../../../mocks/songEvents';
 import { createMidiEvent } from '../../../../mocks/songs';
+import { createPlaybackPositionStore, PlaybackPositionContext } from '../../playbackPosition';
 import { SongEventTimeline, type SongEventTimelineProps } from './SongEventTimeline';
 
 describe('SongEventTimeline', () => {
@@ -52,5 +53,51 @@ describe('SongEventTimeline', () => {
     renderComponent({ isDisabled: () => true });
 
     expect(screen.getByRole('button', { name: 'Piano' })).toBeDisabled();
+  });
+
+  it('marks the row of the last event that has been reached while the metronome runs', () => {
+    const store = createPlaybackPositionStore();
+    store.set({ beat: 2, measure: 7 });
+    render(
+      <PlaybackPositionContext value={store}>
+        <SongEventTimeline
+          midiEvents={[]}
+          songEvents={[
+            createCueEvent({ beat: 1, id: 'a', measure: 5, text: 'Verse' }),
+            createCueEvent({ beat: 1, id: 'b', measure: 9, text: 'Chorus' }),
+          ]}
+        />
+      </PlaybackPositionContext>,
+    );
+
+    const current = screen.getByRole('listitem', { current: 'step' });
+    expect(current).toHaveTextContent('Verse');
+    expect(current).not.toHaveTextContent('Chorus');
+  });
+
+  it('marks no row when the metronome is not running', () => {
+    renderComponent();
+
+    expect(screen.queryByRole('listitem', { current: 'step' })).not.toBeInTheDocument();
+  });
+
+  it('fills the line between two events up to the current position', () => {
+    const store = createPlaybackPositionStore();
+    store.set({ beat: 1, measure: 2 });
+    const { container } = render(
+      <PlaybackPositionContext value={store}>
+        <SongEventTimeline
+          bpm={120}
+          midiEvents={[]}
+          songEvents={[
+            createCueEvent({ beat: 1, id: 'a', measure: 1, text: 'Verse' }),
+            createCueEvent({ beat: 1, id: 'b', measure: 5, text: 'Chorus' }),
+          ]}
+          timeSignature="4/4"
+        />
+      </PlaybackPositionContext>,
+    );
+
+    expect(container.querySelector('.bg-white')).toHaveStyle({ height: '25%' });
   });
 });
