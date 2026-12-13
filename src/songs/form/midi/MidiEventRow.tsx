@@ -2,6 +2,7 @@ import { IconKeyboard, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
 import type { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 
+import { isInstrumentOnline } from '../../../midi/isInstrumentOnline';
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
 import { type MidiLearnCandidate, useMidiLearn } from '../../../midi/useMidiLearn';
@@ -48,7 +49,7 @@ export function MidiEventRow({
   selectedInstrumentId,
   setValue,
 }: MidiEventRowProps) {
-  const { isReady, isSupported, outputs } = useMidiDevices();
+  const { inputs, isReady, isSupported, outputs } = useMidiDevices();
   const selectedInstrument = instruments.find((inst) => inst.id === selectedInstrumentId);
   const output = selectedInstrument?.midiInId
     ? outputs.find((device) => device.id === selectedInstrument.midiInId)
@@ -101,10 +102,23 @@ export function MidiEventRow({
     setValue(`${basePath}.valueMsb`, 0);
   };
 
+  const learnableInstruments = instruments.filter(
+    (instrument) => instrument.midiOutId && isInstrumentOnline(instrument, inputs, outputs),
+  );
+  const learnDeviceIds = [
+    ...new Set(learnableInstruments.map((instrument) => instrument.midiOutId as string)),
+  ];
+  const getLearnInstrument = (deviceId: string) =>
+    learnableInstruments.find((instrument) => instrument.midiOutId === deviceId);
+
   const handleLearnSelect = (candidate: MidiLearnCandidate) => {
     const basePath = `events.${index}` as const;
+    const learnedInstrument = getLearnInstrument(candidate.deviceId);
 
-    setValue(`${basePath}.instrumentId`, selectedInstrumentId || instruments[0]?.id || '');
+    setValue(
+      `${basePath}.instrumentId`,
+      learnedInstrument?.id || selectedInstrumentId || instruments[0]?.id || '',
+    );
     setValue(`${basePath}.type`, candidate.type);
 
     if (candidate.type === 'programChange') {
@@ -116,12 +130,19 @@ export function MidiEventRow({
     setValue(`${basePath}.value`, candidate.value);
   };
 
-  const learn = useMidiLearn({
-    deviceId: selectedInstrument?.midiOutId,
-    onSelect: handleLearnSelect,
-  });
+  const learn = useMidiLearn({ deviceIds: learnDeviceIds, onSelect: handleLearnSelect });
   const isLearning = learn.status !== 'idle';
-  const canLearn = isReady && isSupported && !!selectedInstrument?.midiOutId;
+  const canLearn = isReady && isSupported && learnableInstruments.length > 0;
+
+  const getLearnTitle = () => {
+    if (!instruments.some((instrument) => isInstrumentOnline(instrument, inputs, outputs))) {
+      return 'Key binding unavailable: no instruments are online';
+    }
+    if (learnableInstruments.length === 0) {
+      return 'Key binding requires an online instrument with a MIDI output';
+    }
+    return 'Key binding: press a button on an instrument';
+  };
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-700/80 p-3">
@@ -187,10 +208,12 @@ export function MidiEventRow({
         />
       </div>
 
-      {learn.status !== 'idle' && selectedInstrument && (
+      {learn.status !== 'idle' && (
         <MidiEventRowLearnPanel
           candidates={learn.candidates}
-          instrumentName={selectedInstrument.name}
+          getInstrumentName={(deviceId) =>
+            learnDeviceIds.length > 1 ? getLearnInstrument(deviceId)?.name : undefined
+          }
           onCancel={learn.cancel}
           onSelect={learn.select}
           status={learn.status}
@@ -205,11 +228,7 @@ export function MidiEventRow({
           disabled={!canLearn}
           isIcon
           onClick={isLearning ? learn.cancel : learn.start}
-          title={
-            selectedInstrument?.midiOutId
-              ? 'Key binding: press a button on the instrument'
-              : 'Key binding requires a MIDI output on the instrument'
-          }
+          title={getLearnTitle()}
           type="button"
           variant="outlined"
         >

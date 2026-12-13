@@ -34,7 +34,7 @@ describe('useMidiLearn', () => {
 
   const setup = async () => {
     const onSelect = vi.fn();
-    const hook = renderHook(() => useMidiLearn({ deviceId: 'in-1', onSelect }));
+    const hook = renderHook(() => useMidiLearn({ deviceIds: ['in-1'], onSelect }));
     await act(async () => Promise.resolve());
     act(() => hook.result.current.start());
     return { ...hook, onSelect };
@@ -54,7 +54,11 @@ describe('useMidiLearn', () => {
     send('programchange', 0xc0, 12);
     await waitForCollectWindow();
 
-    expect(onSelect).toHaveBeenCalledWith({ programChange: 12, type: 'programChange' });
+    expect(onSelect).toHaveBeenCalledWith({
+      deviceId: 'in-1',
+      programChange: 12,
+      type: 'programChange',
+    });
     expect(result.current.status).toBe('idle');
   });
 
@@ -69,13 +73,17 @@ describe('useMidiLearn', () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(result.current.status).toBe('choosing');
     expect(result.current.candidates).toEqual([
-      { controller: 64, type: 'controlChange', value: 127 },
-      { programChange: 3, type: 'programChange' },
+      { controller: 64, deviceId: 'in-1', type: 'controlChange', value: 127 },
+      { deviceId: 'in-1', programChange: 3, type: 'programChange' },
     ]);
 
     act(() => result.current.select(result.current.candidates[1]));
 
-    expect(onSelect).toHaveBeenCalledWith({ programChange: 3, type: 'programChange' });
+    expect(onSelect).toHaveBeenCalledWith({
+      deviceId: 'in-1',
+      programChange: 3,
+      type: 'programChange',
+    });
     expect(result.current.status).toBe('idle');
   });
 

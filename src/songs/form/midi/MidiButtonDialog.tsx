@@ -2,6 +2,8 @@ import { IconPlus } from '@tabler/icons-react';
 import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { isInstrumentOnline } from '../../../midi/isInstrumentOnline';
+import { useMidiDevices } from '../../../midi/useMidiDevices';
 import type { Instrument, MidiEvent, MidiEventAction } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { Checkbox } from '../../../ui/Checkbox';
@@ -70,6 +72,7 @@ export function MidiButtonDialog({
   onSubmit,
 }: MidiButtonDialogProps) {
   const isEditMode = !!initialData;
+  const { inputs, outputs } = useMidiDevices();
 
   const {
     control,
@@ -127,7 +130,7 @@ export function MidiButtonDialog({
   };
 
   const instrumentOptions = instruments.map((inst) => ({
-    label: inst.name,
+    label: `${isInstrumentOnline(inst, inputs, outputs) ? '🟢' : '🔴'} ${inst.name}`,
     value: inst.id,
   }));
 

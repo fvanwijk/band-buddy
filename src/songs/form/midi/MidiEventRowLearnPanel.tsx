@@ -5,20 +5,24 @@ import { Button } from '../../../ui/Button';
 
 type MidiEventRowLearnPanelProps = {
   candidates: MidiLearnCandidate[];
-  instrumentName: string;
+  getInstrumentName: (deviceId: string) => string | undefined;
   onCancel: () => void;
   onSelect: (candidate: MidiLearnCandidate) => void;
   status: 'choosing' | 'listening';
 };
 
-const getMidiLearnCandidateLabel = (candidate: MidiLearnCandidate) =>
-  candidate.type === 'programChange'
-    ? `Program Change ${candidate.programChange}`
-    : `CC ${candidate.controller} = ${candidate.value}`;
+const getMidiLearnCandidateLabel = (candidate: MidiLearnCandidate, instrumentName?: string) => {
+  const action =
+    candidate.type === 'programChange'
+      ? `Program Change ${candidate.programChange}`
+      : `CC ${candidate.controller} = ${candidate.value}`;
+
+  return instrumentName ? `${instrumentName}: ${action}` : action;
+};
 
 export const MidiEventRowLearnPanel: FC<MidiEventRowLearnPanelProps> = ({
   candidates,
-  instrumentName,
+  getInstrumentName,
   onCancel,
   onSelect,
   status,
@@ -29,21 +33,28 @@ export const MidiEventRowLearnPanel: FC<MidiEventRowLearnPanelProps> = ({
     role="status"
   >
     {status === 'listening' ? (
-      <p>Press a button on {instrumentName}…</p>
+      <p>Press a button on an instrument…</p>
     ) : (
       <>
         <p>Multiple events received. Pick the one to use:</p>
         <div className="flex flex-wrap gap-2">
-          {candidates.map((candidate) => (
-            <Button
-              key={getMidiLearnCandidateLabel(candidate)}
-              onClick={() => onSelect(candidate)}
-              type="button"
-              variant="outlined"
-            >
-              {getMidiLearnCandidateLabel(candidate)}
-            </Button>
-          ))}
+          {candidates.map((candidate) => {
+            const label = getMidiLearnCandidateLabel(
+              candidate,
+              getInstrumentName(candidate.deviceId),
+            );
+
+            return (
+              <Button
+                key={label}
+                onClick={() => onSelect(candidate)}
+                type="button"
+                variant="outlined"
+              >
+                {label}
+              </Button>
+            );
+          })}
         </div>
       </>
     )}

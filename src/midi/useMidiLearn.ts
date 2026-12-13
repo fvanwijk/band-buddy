@@ -3,15 +3,16 @@ import type { MessageEvent } from 'webmidi';
 
 import { useMidiDevices } from './useMidiDevices';
 
-export type MidiLearnCandidate =
+export type MidiLearnCandidate = { deviceId: string } & (
   | { controller: number; type: 'controlChange'; value: number }
-  | { programChange: number; type: 'programChange' };
+  | { programChange: number; type: 'programChange' }
+);
 
 type MidiLearnStatus = 'choosing' | 'idle' | 'listening';
 
 type UseMidiLearnParams = {
-  // Id of the WebMIDI input that receives the messages sent by the instrument.
-  deviceId: string | undefined;
+  // Ids of the WebMIDI inputs that receive the messages sent by the instruments.
+  deviceIds: string[];
   onSelect: (candidate: MidiLearnCandidate) => void;
 };
 
@@ -19,13 +20,15 @@ type UseMidiLearnParams = {
 export const MIDI_LEARN_COLLECT_WINDOW_MS = 400;
 
 const isSameCandidate = (a: MidiLearnCandidate, b: MidiLearnCandidate) =>
+  a.deviceId === b.deviceId &&
   a.type === b.type &&
   (a.type === 'programChange'
     ? a.programChange === (b as typeof a).programChange
     : a.controller === (b as typeof a).controller && a.value === (b as typeof a).value);
 
-export function useMidiLearn({ deviceId, onSelect }: UseMidiLearnParams) {
+export function useMidiLearn({ deviceIds, onSelect }: UseMidiLearnParams) {
   const { inputs, isReady } = useMidiDevices();
+  const deviceIdsKey = deviceIds.join('|');
   const [candidates, setCandidates] = useState<MidiLearnCandidate[]>([]);
   const [status, setStatus] = useState<MidiLearnStatus>('idle');
   const collectedRef = useRef<MidiLearnCandidate[]>([]);
@@ -74,30 +77,37 @@ export function useMidiLearn({ deviceId, onSelect }: UseMidiLearnParams) {
   );
 
   useEffect(() => {
-    if (status !== 'listening' || !isReady || !deviceId) {
+    if (status !== 'listening' || !isReady) {
       return;
     }
 
-    const input = inputs.find((device) => device.id === deviceId);
-    if (!input) {
-      return;
-    }
+    const watchedIds = deviceIdsKey.split('|');
+    const cleanups = inputs
+      .filter((input) => watchedIds.includes(input.id))
+      .map((input) => {
+        const handleProgramChange = (e: MessageEvent) => {
+          addCandidate({ deviceId: input.id, programChange: e.rawData[1], type: 'programChange' });
+        };
+        const handleControlChange = (e: MessageEvent) => {
+          addCandidate({
+            controller: e.rawData[1],
+            deviceId: input.id,
+            type: 'controlChange',
+            value: e.rawData[2],
+          });
+        };
 
-    const handleProgramChange = (e: MessageEvent) => {
-      addCandidate({ programChange: e.rawData[1], type: 'programChange' });
-    };
-    const handleControlChange = (e: MessageEvent) => {
-      addCandidate({ controller: e.rawData[1], type: 'controlChange', value: e.rawData[2] });
-    };
+        input.addListener('controlchange', handleControlChange);
+        input.addListener('programchange', handleProgramChange);
 
-    input.addListener('controlchange', handleControlChange);
-    input.addListener('programchange', handleProgramChange);
+        return () => {
+          input.removeListener('controlchange', handleControlChange);
+          input.removeListener('programchange', handleProgramChange);
+        };
+      });
 
-    return () => {
-      input.removeListener('controlchange', handleControlChange);
-      input.removeListener('programchange', handleProgramChange);
-    };
-  }, [addCandidate, deviceId, inputs, isReady, status]);
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [addCandidate, deviceIdsKey, inputs, isReady, status]);
 
   useEffect(() => clearTimer, [clearTimer]);
 

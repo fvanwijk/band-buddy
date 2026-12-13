@@ -34,7 +34,7 @@ describe('MidiButtonDialog', () => {
     expect(screen.getByText('Label is required')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Button label*'), 'Test Button');
 
-    await user.selectOptions(screen.getByDisplayValue('Nord Stage 4'), 'Yamaha Montage');
+    await user.selectOptions(screen.getByDisplayValue('🔴 Nord Stage 4'), '🔴 Yamaha Montage');
 
     const pc = await screen.findByRole('spinbutton', { name: /Program Change number 1/ });
     await user.type(pc, '999');
