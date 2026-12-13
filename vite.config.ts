@@ -71,26 +71,27 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
       manifest: {
         background_color: '#0f172b',
         description: 'Musician companion app for managing songs and setlists',
         display: 'standalone',
         icons: [
           {
+            purpose: 'any',
             sizes: '192x192',
             src: 'pwa-192x192.png',
             type: 'image/png',
           },
           {
+            purpose: 'any',
             sizes: '512x512',
             src: 'pwa-512x512.png',
             type: 'image/png',
           },
           {
-            purpose: 'any maskable',
+            purpose: 'maskable',
             sizes: '512x512',
-            src: 'pwa-512x512.png',
+            src: 'pwa-maskable-512x512.png',
             type: 'image/png',
           },
         ],
@@ -101,6 +102,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,wav,woff,woff2}'],
+        navigateFallback: '/index.html',
       },
     }),
   ],
