@@ -100,4 +100,21 @@ describe('SongEventTimeline', () => {
 
     expect(container.querySelector('.bg-white')).toHaveStyle({ height: '25%' });
   });
+
+  it('fills the line before the first event when it is not on the first beat of the song', () => {
+    const store = createPlaybackPositionStore();
+    store.set({ beat: 1, measure: 3 });
+    const { container } = render(
+      <PlaybackPositionContext value={store}>
+        <SongEventTimeline
+          bpm={120}
+          midiEvents={[]}
+          songEvents={[createCueEvent({ beat: 1, id: 'a', measure: 5, text: 'Verse' })]}
+          timeSignature="4/4"
+        />
+      </PlaybackPositionContext>,
+    );
+
+    expect(container.querySelector('.bg-white')).toHaveStyle({ height: '50%' });
+  });
 });

@@ -33,6 +33,8 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
   const midiEventLabels = new Map(midiEvents.map((midiEvent) => [midiEvent.id, midiEvent.label]));
   const groups = groupEventsByPosition(songEvents);
   const position = usePlaybackPosition();
+  // The song starts at 1:1, so a first event further on has a stretch of song in front of it
+  const hasLeadIn = groups.length > 0 && (groups[0].measure > 1 || groups[0].beat > 1);
   const currentRowRef = useRef<HTMLLIElement>(null);
 
   // The row of the last event that has been reached
@@ -44,8 +46,9 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
       )
     : -1;
 
-  // How far the position is between the current and the next row, in beats so that tempo and time
-  // signature changes in between are accounted for. Rows that have passed are completely filled.
+  // How far the position is between a row and the next (-1 is the line before the first row), in
+  // beats so that tempo and time signature changes in between are accounted for. Rows that have
+  // passed are completely filled.
   const getProgress = (index: number) => {
     if (index < currentIndex) {
       return 1;
@@ -57,7 +60,8 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
     }
 
     const map = buildSongMap({ bpm: bpm ?? 100, events: songEvents, timeSignature });
-    const start = positionToBeat(map, groups[index].measure, groups[index].beat);
+    // The line before the first event starts at the beginning of the song
+    const start = index < 0 ? 0 : positionToBeat(map, groups[index].measure, groups[index].beat);
     const end = positionToBeat(map, next.measure, next.beat);
     const current = positionToBeat(map, position.measure, position.beat);
 
@@ -74,6 +78,19 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
         Song events
       </h3>
       <ol>
+        {hasLeadIn && (
+          <li aria-hidden className="relative flex h-6 gap-3">
+            <span className="w-14 shrink-0" />
+            <div className="relative w-2.5 shrink-0">
+              <span className="absolute top-0 -bottom-[26px] left-1/2 w-px -translate-x-1/2 bg-slate-700">
+                <span
+                  className="absolute inset-x-0 top-0 bg-white transition-[height] duration-300"
+                  style={{ height: `${getProgress(-1) * 100}%` }}
+                />
+              </span>
+            </div>
+          </li>
+        )}
         {groups.map((group, index) => (
           <li
             key={group.key}
