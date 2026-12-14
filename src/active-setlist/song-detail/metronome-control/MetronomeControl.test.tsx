@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import {
   createCueEvent,
@@ -344,26 +344,8 @@ describe('MetronomeControl', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  describe('floating button', () => {
+  describe('with a sticky slot', () => {
     const START_TITLE = 'Start metronome, long press to choose a start point';
-    let reportVisibility: (isIntersecting: boolean) => void;
-
-    beforeEach(() => {
-      vi.stubGlobal(
-        'IntersectionObserver',
-        class {
-          constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-            reportVisibility = (isIntersecting) => callback([{ isIntersecting }]);
-          }
-          disconnect() {}
-          observe() {}
-        },
-      );
-    });
-
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
 
     const renderWithSlot = async () => {
       const slot = document.createElement('div');
@@ -373,54 +355,33 @@ describe('MetronomeControl', () => {
       return slot;
     };
 
-    it('does not render in the slot while the inline button is fully visible', async () => {
+    it('renders the controls only in the slot', async () => {
       const slot = await renderWithSlot();
-      await screen.findByTitle(START_TITLE);
 
-      expect(slot).toBeEmptyDOMElement();
-    });
-
-    it('renders in the slot once the inline button scrolls out of view', async () => {
-      const slot = await renderWithSlot();
-      await screen.findByTitle(START_TITLE);
-
-      act(() => reportVisibility(false));
-      expect(within(slot).getByTitle(START_TITLE)).toBeInTheDocument();
-
-      act(() => reportVisibility(true));
-      expect(slot).toBeEmptyDOMElement();
-    });
-
-    it('does not render in the slot when there is none', async () => {
-      await renderComponent();
-      await screen.findByTitle(START_TITLE);
-
-      act(() => reportVisibility(false));
-
+      expect(await within(slot).findByTitle(START_TITLE)).toBeInTheDocument();
       expect(screen.getAllByTitle(START_TITLE)).toHaveLength(1);
     });
 
-    it('starts the metronome from the floating button', async () => {
+    it('starts the metronome from the slot', async () => {
       const user = userEvent.setup();
       const slot = await renderWithSlot();
-      await screen.findByTitle(START_TITLE);
-      act(() => reportVisibility(false));
 
-      await user.click(within(slot).getByTitle(START_TITLE));
+      await user.click(await within(slot).findByTitle(START_TITLE));
 
       await waitFor(() => expect(getLastTransportProps().isRunning).toBe(true));
+      expect(within(slot).getByTitle('Metronome counter')).toBeInTheDocument();
     });
 
-    it('opens the cue menu next to the floating button only', async () => {
+    it('opens the cue menu in the slot', async () => {
       const user = userEvent.setup();
       const slot = await renderWithSlot();
-      await screen.findByTitle(START_TITLE);
-      act(() => reportVisibility(false));
 
-      await user.pointer({ keys: '[MouseRight]', target: within(slot).getByTitle(START_TITLE) });
+      await user.pointer({
+        keys: '[MouseRight]',
+        target: await within(slot).findByTitle(START_TITLE),
+      });
 
-      expect(await screen.findAllByRole('menu')).toHaveLength(1);
-      expect(within(slot).getByRole('menu')).toBeInTheDocument();
+      expect(await within(slot).findByRole('menu')).toBeInTheDocument();
     });
   });
 });

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { FloatingMetronomeSlotContext } from '../metronome-control/floatingMetronomeSlot';
+import { StickyToolsSlotContext } from '../metronome-control/stickyToolsSlot';
 import { DrawingToolbar, colorOptions, type DrawingToolbarProps } from './DrawingToolbar';
 
 describe('DrawingToolbar', () => {
@@ -86,10 +86,11 @@ describe('DrawingToolbar', () => {
     expect(onColorSelect).toHaveBeenCalledWith('#3b82f6');
   });
 
-  it('registers a slot for the floating metronome button before the tools', () => {
-    const setToolbarSlot = vi.fn();
+  it('renders in the slot of the sticky row when there is one', () => {
+    const slot = document.createElement('div');
+    document.body.append(slot);
     render(
-      <FloatingMetronomeSlotContext value={{ setToolbarSlot }}>
+      <StickyToolsSlotContext value={{ toolsSlot: slot }}>
         <DrawingToolbar
           mode="idle"
           onClear={vi.fn()}
@@ -97,13 +98,9 @@ describe('DrawingToolbar', () => {
           onModeChange={vi.fn()}
           selectedColor="#ef4444"
         />
-      </FloatingMetronomeSlotContext>,
+      </StickyToolsSlotContext>,
     );
 
-    const slot = setToolbarSlot.mock.calls[0][0] as HTMLElement;
-    expect(slot).toBeInstanceOf(HTMLElement);
-    expect(slot.nextElementSibling).toContainElement(
-      screen.getByRole('button', { name: 'Cancel' }),
-    );
+    expect(slot).toContainElement(screen.getByRole('button', { name: 'Cancel' }));
   });
 });

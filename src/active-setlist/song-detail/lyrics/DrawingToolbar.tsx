@@ -1,10 +1,11 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { IconEraser, IconPointer, IconScribble, IconTrash } from '@tabler/icons-react';
 import { useMemo } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Button } from '../../../ui/Button';
 import { cn } from '../../../utils/cn';
-import { useFloatingMetronomeSlot } from '../metronome-control/floatingMetronomeSlot';
+import { useStickyToolsSlot } from '../metronome-control/stickyToolsSlot';
 
 type ColorOption = {
   label: string;
@@ -39,16 +40,20 @@ export function DrawingToolbar({
   onModeChange,
   selectedColor,
 }: DrawingToolbarProps) {
-  const { setToolbarSlot } = useFloatingMetronomeSlot();
+  const { toolsSlot } = useStickyToolsSlot();
   const selectedOption = useMemo(
     () => colorOptions.find((option) => option.value === selectedColor),
     [selectedColor],
   );
 
-  return (
-    // 52px + 2rem negative margin
-    <div className="sticky top-14 z-10 mb-2 flex items-center gap-2 self-end pr-2 sm:-mt-21 sm:mb-8">
-      <div ref={setToolbarSlot} className="contents" />
+  const toolbar = (
+    // In the sticky row the slot positions the tools, otherwise they are a row of their own
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-end gap-2',
+        !toolsSlot && 'mb-2 self-end pr-2',
+      )}
+    >
       <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 p-2">
         <Button
           color={mode === 'idle' ? 'primary' : 'default'}
@@ -132,4 +137,6 @@ export function DrawingToolbar({
       </Button>
     </div>
   );
+
+  return toolsSlot ? createPortal(toolbar, toolsSlot) : toolbar;
 }

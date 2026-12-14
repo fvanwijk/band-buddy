@@ -7,6 +7,7 @@ import { useGetSetlist } from '../../../api/useSetlist';
 import { useGetHideEmptyTabs } from '../../../api/useSettings';
 import { useGetSongs } from '../../../api/useSong';
 import { useSpotify } from '../../../contexts/SpotifyContext';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { sendMidiActionToInstrument } from '../../../midi/sendProgramChangeToInstrument';
 import { useMidiClock } from '../../../midi/useMidiClock';
 import { useMidiDevices } from '../../../midi/useMidiDevices';
@@ -24,8 +25,8 @@ import { Tabs } from '../../../ui/Tabs';
 import { cn } from '../../../utils/cn';
 import { DrawingOverlay } from '../lyrics/DrawingOverlay';
 import { LyricsBlock } from '../lyrics/LyricsBlock';
-import { FloatingMetronomeSlotContext } from '../metronome-control/floatingMetronomeSlot';
 import { MetronomeControl } from '../metronome-control/MetronomeControl';
+import { StickyToolsSlotContext } from '../metronome-control/stickyToolsSlot';
 import { MidiButtonsDisplay } from '../midi-buttons-display/MidiButtonsDisplay';
 import { MixerButton } from '../mixer-button/MixerButton';
 import { createPlaybackPositionStore, PlaybackPositionContext } from '../playbackPosition';
@@ -55,10 +56,15 @@ export function SongDetailPage() {
   const songs = useGetSongs();
   const { isReady, isSupported, outputs } = useMidiDevices();
 
+  const isWide = useMediaQuery('(min-width: 640px)');
   const [zoom, setZoom] = useState(1);
-  const [fallbackSlot, setFallbackSlot] = useState<HTMLElement | null>(null);
-  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
-  const floatingSlotContext = useMemo(() => ({ setToolbarSlot }), []);
+  const [metronomeSlot, setMetronomeSlot] = useState<HTMLElement | null>(null);
+  const [mobileSlot, setMobileSlot] = useState<HTMLElement | null>(null);
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  const toolsSlotContext = useMemo(
+    () => ({ toolsSlot: isWide ? toolsSlot : null }),
+    [isWide, toolsSlot],
+  );
   const [playbackPositionStore] = useState(createPlaybackPositionStore);
   const [highlightedMidiEventId, setHighlightedMidiEventId] = useState<string | null>(null);
   const lastAutoTriggerPositionRef = useRef<string | null>(null);
@@ -356,49 +362,63 @@ export function SongDetailPage() {
     ({ id }) => !(isNotesAlwaysVisible && id === 'text-notes'),
   );
 
-  const toolbar = (
-    <div className="flex items-center gap-4">
-      <MetronomeControl
-        bpm={currentSong.bpm}
-        events={currentSong.events}
-        floatingSlot={toolbarSlot ?? fallbackSlot}
-        isReady={isReady}
-        isSupported={isSupported}
-        midiEvents={currentSong.midiEvents}
-        onBeatChange={handleAutoTriggerMidiEvents}
-        onStop={() => {
-          lastAutoTriggerPositionRef.current = null;
-        }}
-        outputs={outputs}
-        songLanguage={currentSong.language}
-        songTitle={currentSong.title}
-        timeSignature={currentSong.timeSignature}
-      />
+  const actions = (
+    <>
       <SongStats song={currentSong} />
-      <MixerButton />
-      <SettingsPanel onZoomChange={setZoom} song={currentSong} zoom={zoom} />
-      <EditButton
-        to={`/songs/edit/${currentSongId}/${selectedTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}
-      />
-    </div>
+      <div className="flex gap-2">
+        <MixerButton />
+        <SettingsPanel onZoomChange={setZoom} song={currentSong} zoom={zoom} />
+        <EditButton
+          to={`/songs/edit/${currentSongId}/${selectedTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}
+        />
+      </div>
+    </>
   );
 
   return (
     <PlaybackPositionContext value={playbackPositionStore}>
-      <FloatingMetronomeSlotContext value={floatingSlotContext}>
+      <StickyToolsSlotContext value={toolsSlotContext}>
         <Page className={pagePaddingClass}>
           <PageHeader
-            action={toolbar}
+            action={isWide && <div className="flex items-center gap-6">{actions}</div>}
             backPath="/play"
             title={<div className="flex items-center gap-2">{currentSong.title}</div>}
             subtitle={currentSong.artist}
           />
 
-          {/* Without drawing tools the floating metronome button sticks to the right; -mb-6 cancels the page gap */}
-          <div
-            ref={setFallbackSlot}
-            className="sticky top-14 z-10 -mb-6 flex h-0 justify-end pt-2 pr-2"
+          <MetronomeControl
+            bpm={currentSong.bpm}
+            events={currentSong.events}
+            floatingSlot={isWide ? metronomeSlot : mobileSlot}
+            isReady={isReady}
+            isSupported={isSupported}
+            midiEvents={currentSong.midiEvents}
+            onBeatChange={handleAutoTriggerMidiEvents}
+            onStop={() => {
+              lastAutoTriggerPositionRef.current = null;
+            }}
+            outputs={outputs}
+            songLanguage={currentSong.language}
+            songTitle={currentSong.title}
+            timeSignature={currentSong.timeSignature}
           />
+
+          {/* Below sm the actions scroll away, the metronome controls overlay this row and stick */}
+          {!isWide && <div className="-mt-3 flex h-12 items-center gap-2">{actions}</div>}
+          {!isWide && currentSong.bpm && (
+            <div
+              ref={setMobileSlot}
+              className="sticky top-14 z-10 -mt-18 flex h-12 items-center gap-2 self-end"
+            />
+          )}
+
+          {/* From sm up the metronome controls and drawing tools stick to the right. The row is centered between the header and the bottom of the tab strip, without taking space */}
+          {isWide && (
+            <div className="sticky top-14 z-10 -mt-5 -mb-13 flex h-12 items-center justify-end gap-2 self-end">
+              <div ref={setMetronomeSlot} className="contents" />
+              <div ref={setToolsSlot} className="contents" />
+            </div>
+          )}
 
           {visibleTabs.length > 0 ? (
             <Tabs
@@ -460,7 +480,7 @@ export function SongDetailPage() {
             )}
           </nav>
         </Page>
-      </FloatingMetronomeSlotContext>
+      </StickyToolsSlotContext>
     </PlaybackPositionContext>
   );
 }

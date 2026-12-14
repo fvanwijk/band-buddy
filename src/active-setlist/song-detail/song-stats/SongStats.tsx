@@ -10,10 +10,18 @@ type SongStatsProps = {
 
 export function SongStats({ song }: SongStatsProps) {
   return (
-    <div className="flex gap-4 text-right text-sm" data-testid="song-stats">
+    <div className="flex gap-3 text-right text-sm sm:gap-4" data-testid="song-stats">
       {song.bpm && <BpmStat bpm={song.bpm} song={song} />}
-      {song.timeSignature && <SongStat label="Time" value={song.timeSignature} />}
-      {song.duration && <SongStat label="Duration" value={formatDuration(song.duration)} />}
+      {song.timeSignature && (
+        <SongStat className="hidden sm:block" label="Time" value={song.timeSignature} />
+      )}
+      {song.duration && (
+        <SongStat
+          className="hidden sm:block"
+          label="Duration"
+          value={formatDuration(song.duration)}
+        />
+      )}
       {song.key && <KeyStat keyName={song.key} song={song} />}
     </div>
   );

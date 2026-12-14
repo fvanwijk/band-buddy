@@ -18,12 +18,10 @@ import { PanicButton } from './PanicButton';
 const isFirstBeat = ({ beat, measure }: { beat: number; measure: number }) =>
   measure === 1 && beat === 1;
 
-const TOP_NAV_HEIGHT_PX = 56;
-
 export type MetronomeControlProps = {
   bpm?: number;
   events?: SongEvent[];
-  /** Element to render the play/pause button in while the inline button is scrolled out of view */
+  /** Sticky element to render the controls in, they are rendered inline without it */
   floatingSlot?: HTMLElement | null;
   isReady: boolean;
   isSupported: boolean;
@@ -59,12 +57,10 @@ export function MetronomeControl({
   const hasBpm = !!bpm;
   const [isMetronomeRunning, setIsMetronomeRunning] = useState(false);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
-  const [isInlineButtonVisible, setIsInlineButtonVisible] = useState(true);
   const [isCueMenuOpen, setIsCueMenuOpen] = useState(false);
   const [isPanicked, setIsPanicked] = useState(false);
   const [metronomePulseKey, setMetronomePulseKey] = useState(0);
   const [startPosition, setStartPosition] = useState<{ beat: number; measure: number }>();
-  const inlineButtonRef = useRef<HTMLDivElement>(null);
   const { cancel: cancelAnnouncement, speak: speakParts } = useSpokenParts();
   const cancelCueRef = useRef<(() => void) | null>(null);
   const ttsVoiceURI = useGetTtsVoice(songLanguage ?? 'en');
@@ -77,22 +73,6 @@ export function MetronomeControl({
     },
     [],
   );
-
-  useEffect(() => {
-    const element = inlineButtonRef.current;
-    if (!element || typeof IntersectionObserver === 'undefined') {
-      return;
-    }
-
-    // The sticky top navigation covers the top of the viewport
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsInlineButtonVisible(entry.isIntersecting),
-      { rootMargin: `-${TOP_NAV_HEIGHT_PX}px 0px 0px 0px` },
-    );
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [hasBpm]);
 
   // Text is for reading and not a point to start from
   const sortedEvents = useMemo(
@@ -249,12 +229,10 @@ export function MetronomeControl({
       <PanicButton isPanicked={isPanicked} onPanic={() => setIsPanicked(true)} />
     );
 
-  const isFloating = !isInlineButtonVisible && !!floatingSlot;
-
   const renderToggleButton = () => (
     <Button
       key={metronomePulseKey}
-      className="metronome-pulse h-12 w-12 shrink-0 p-0 select-none"
+      className="metronome-pulse h-10 w-10 shrink-0 p-0 select-none sm:h-12 sm:w-12"
       isIcon
       onClick={handleMetronomeToggle}
       style={{ animationDuration: `${beatDurationSeconds}s` }}
@@ -271,45 +249,31 @@ export function MetronomeControl({
     </Button>
   );
 
-  return (
+  const controls = (
     <div className="flex items-center gap-2">
-      <div className="flex items-center gap-2">
-        {renderPanicButton()}
-        <div ref={inlineButtonRef} className="relative">
-          {renderToggleButton()}
-          {isCueMenuOpen && !isActive && !isFloating && (
-            <CueMenu
-              events={sortedEvents}
-              midiEvents={midiEvents}
-              onClose={closeCueMenu}
-              onSelect={handleEventSelect}
-            />
-          )}
-        </div>
-      </div>
-      {isFloating &&
-        createPortal(
-          // The slot has no height, so the wrapper must not stretch to it
-          <div className="flex items-center gap-2 self-start">
-            {renderPanicButton()}
-            <div className="relative">
-              {renderToggleButton()}
-              {isCueMenuOpen && !isActive && (
-                <CueMenu
-                  className="right-0 left-auto"
-                  events={sortedEvents}
-                  midiEvents={midiEvents}
-                  onClose={closeCueMenu}
-                  onSelect={handleEventSelect}
-                />
-              )}
-            </div>
-          </div>,
-          floatingSlot,
+      {isMetronomeRunning && (
+        <span
+          className="min-w-10 rounded bg-black px-1 py-0.5 text-right text-xs font-medium text-slate-300 tabular-nums sm:min-w-12"
+          title="Metronome counter"
+        >
+          M{currentMeasure}:B{currentBeat}
+        </span>
+      )}
+      {renderPanicButton()}
+      <div className="relative">
+        {renderToggleButton()}
+        {isCueMenuOpen && !isActive && (
+          <CueMenu
+            className={floatingSlot ? 'right-0 left-auto' : undefined}
+            events={sortedEvents}
+            midiEvents={midiEvents}
+            onClose={closeCueMenu}
+            onSelect={handleEventSelect}
+          />
         )}
-      <span className="min-w-16 text-xs font-medium text-slate-300" title="Metronome counter">
-        M{currentMeasure}:B{currentBeat}
-      </span>
+      </div>
     </div>
   );
+
+  return floatingSlot ? createPortal(controls, floatingSlot) : controls;
 }

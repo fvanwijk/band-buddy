@@ -179,13 +179,14 @@ describe('SongDetailPage', () => {
 
     await renderComponent();
 
-    expect(await screen.findByText('M0:B0')).toBeInTheDocument();
+    expect(screen.queryByTitle('Metronome counter')).not.toBeInTheDocument();
 
     await user.click(
       await screen.findByTitle('Start metronome, long press to choose a start point'),
     );
 
     expect(screen.getByTitle('Stop metronome')).toBeInTheDocument();
+    expect(await screen.findByTitle('Metronome counter')).toBeInTheDocument();
   });
 
   it('triggers MIDI program change when device is available', async () => {
