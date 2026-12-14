@@ -88,7 +88,7 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
           <li aria-hidden className="relative flex h-6 gap-3">
             <span className="w-14 shrink-0" />
             <div className="relative w-2.5 shrink-0">
-              <span className="absolute top-0 -bottom-[26px] left-1/2 w-px -translate-x-1/2 bg-slate-700">
+              <span className="absolute top-0 -bottom-6.5 left-1/2 w-0.5 -translate-x-1/2 bg-slate-700">
                 <span
                   className="absolute inset-x-0 top-0 bg-white transition-[height] duration-300"
                   style={{ height: `${getProgress(-1) * 100}%` }}
@@ -115,14 +115,14 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
             <div className="relative w-2.5 shrink-0">
               <span
                 className={cn(
-                  'relative z-10 mt-[21px] block h-2.5 w-2.5 rounded-full',
+                  'relative z-10 mt-5.25 block h-2.5 w-2.5 rounded-full',
                   index <= currentIndex && 'ring-4 ring-white/30',
                   eventTypeColors[group.events[0].type].dot,
                 )}
               />
               {/* From this dot to the next one, which is the part of the row below the dot plus the part of the next row above its dot */}
               {index < groups.length - 1 && (
-                <span className="absolute top-[26px] -bottom-[26px] left-1/2 w-px -translate-x-1/2 bg-slate-700">
+                <span className="absolute top-6.5 -bottom-6.5 left-1/2 w-0.5 -translate-x-1/2 bg-slate-700">
                   <span
                     className="absolute inset-x-0 top-0 bg-white transition-[height] duration-300"
                     style={{ height: `${getProgress(index) * 100}%` }}
@@ -130,11 +130,12 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
                 </span>
               )}
             </div>
+            {/* Groups are separated by extra spacing and a hairline that fades out, so it stays subtle */}
             <ul
               className={cn(
-                'my-1 min-w-0 flex-1 space-y-1 rounded-lg px-2 py-0.5',
-                // Events at the same time share a faint background
-                group.events.length > 1 && 'bg-slate-800/40',
+                'relative mt-1 mb-5 min-w-0 flex-1',
+                index < groups.length - 1 &&
+                  'after:absolute after:inset-x-0 after:-bottom-2.5 after:h-px after:bg-linear-to-r after:from-slate-600/50 after:to-transparent',
               )}
             >
               {group.events.map((event) => {
@@ -147,13 +148,13 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
                 // Text takes the space it needs, with its whitespace and newlines as they were entered
                 if (event.type === 'text') {
                   return event.isLyrics ? (
-                    <li key={event.id} className="min-w-0 overflow-x-auto py-2.5">
+                    <li key={event.id} className="min-w-0 overflow-x-auto py-1 first:pt-2.5">
                       <LyricsText lyrics={event.text} songKey={songKey} transpose={transpose} />
                     </li>
                   ) : (
                     <li
                       key={event.id}
-                      className="py-2.5 text-sm break-words whitespace-pre-wrap text-slate-100"
+                      className="py-1 text-sm wrap-break-word whitespace-pre-wrap text-slate-100 first:pt-2.5"
                     >
                       {event.text}
                     </li>
@@ -161,7 +162,7 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
                 }
 
                 return (
-                  <li key={event.id} className="flex min-h-10 items-center gap-2">
+                  <li key={event.id} className="flex min-h-10 items-center gap-2 py-0.5">
                     {midiEvent ? (
                       <Button
                         className={cn(
