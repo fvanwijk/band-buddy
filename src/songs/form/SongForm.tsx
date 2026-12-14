@@ -265,7 +265,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
       >
         <Tabs
           activeTabId={selectedTab}
-          onTabChange={handleTabChange}
+          getTabHref={(tabId) => `${songFormBasePath}/${tabId}${window.location.search}`}
           tabs={[
             {
               content: (

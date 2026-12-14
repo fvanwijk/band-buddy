@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import { Page } from '../ui/Page';
 import { PageHeader } from '../ui/PageHeader';
@@ -11,14 +11,9 @@ import { InstrumentsSettings } from './instruments/InstrumentsSettings';
 
 export function SettingsPage() {
   const { tab } = useParams<{ tab?: string }>();
-  const navigate = useNavigate();
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
   const selectedTab = tab && ['general', 'instruments', 'data'].includes(tab) ? tab : 'general';
-
-  const handleTabChange = (tabId: string) => {
-    void navigate(`/settings/${tabId}`);
-  };
 
   const handleShowWelcome = () => {
     setIsWelcomeOpen(true);
@@ -34,7 +29,7 @@ export function SettingsPage() {
 
       <Tabs
         activeTabId={selectedTab}
-        onTabChange={handleTabChange}
+        getTabHref={(tabId) => `/settings/${tabId}`}
         tabs={[
           {
             content: <GeneralSettings onShowWelcome={handleShowWelcome} />,

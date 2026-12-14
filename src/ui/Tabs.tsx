@@ -1,7 +1,7 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
 import { IconAlertCircle } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 type TabItem = {
   content: ReactNode;
@@ -11,41 +11,37 @@ type TabItem = {
 };
 
 type TabsProps = {
-  activeTabId?: string;
+  activeTabId: string;
   /** Rendered between the tab list and the tab content, regardless of the active tab */
   banner?: ReactNode;
-  onTabChange?: (tabId: string) => void;
+  getTabHref: (tabId: string) => string;
   tabs: TabItem[];
   unmount?: boolean;
 };
 
-export function Tabs({ activeTabId, banner, onTabChange, tabs, unmount = true }: TabsProps) {
-  const [uncontrolledIndex, setUncontrolledIndex] = useState(0);
+export function Tabs({ activeTabId, banner, getTabHref, tabs, unmount = true }: TabsProps) {
+  const selectedIndex = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.id === activeTabId),
+  );
 
-  // Determine if this is controlled or uncontrolled
-  const isControlled = activeTabId !== undefined;
-
-  // Calculate the selected index
-  const controlledIndex = tabs.findIndex((tab) => tab.id === activeTabId);
-  const selectedIndex = isControlled
-    ? Math.max(0, controlledIndex)
-    : Math.min(uncontrolledIndex, tabs.length - 1);
-
-  const handleTabChange = (index: number) => {
-    // Update internal state if uncontrolled
-    if (!isControlled) {
-      setUncontrolledIndex(index);
+  // Headless UI swallows Enter/Space on tabs; forward them as a click so the link navigates
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.currentTarget.click();
     }
-    // Call the callback if provided
-    onTabChange?.(tabs[index].id);
   };
 
   return (
-    <TabGroup selectedIndex={selectedIndex} onChange={handleTabChange}>
+    <TabGroup selectedIndex={selectedIndex}>
       <TabList className="flex gap-2 border-b border-slate-800">
         {tabs.map((tab) => (
           <Tab
+            as={Link}
             key={tab.id}
+            onKeyDown={handleKeyDown}
+            to={getTabHref(tab.id)}
             className={({ selected }: { selected: boolean }) =>
               [
                 'flex items-center rounded-t-lg border-b-2 px-4 py-2 text-sm font-semibold transition',

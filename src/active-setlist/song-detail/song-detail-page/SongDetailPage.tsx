@@ -270,10 +270,6 @@ export function SongDetailPage() {
   const previousSong = previousEntry ? songsMap.get(previousEntry.songId) : null;
   const nextSong = nextEntry ? songsMap.get(nextEntry.songId) : null;
 
-  const handleTabChange = (tabId: string) => {
-    void navigate(`/play/${setlistId}/${setlistSongId}/${tabId}`);
-  };
-
   const spotifyId = currentSong.spotifyId;
   const isSpotifyPlayerVisible = isSpotifyConnected && !!spotifyId;
   const youtubeId = currentSong.youtubeId;
@@ -417,7 +413,7 @@ export function SongDetailPage() {
                   </Alert>
                 )
               }
-              onTabChange={handleTabChange}
+              getTabHref={(tabId) => `/play/${setlistId}/${setlistSongId}/${tabId}`}
               tabs={visibleTabs}
             />
           ) : (
