@@ -92,12 +92,12 @@ describe('EventsTab', () => {
     ]);
   });
 
-  it('toggles the pre count of a cue', async () => {
+  it('toggles the count-in of a cue', async () => {
     const user = userEvent.setup();
     const onEventsChange = vi.fn();
     await renderComponent({ initialEvents: [createCueEvent({ measure: 3 })], onEventsChange });
 
-    const checkbox = getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Pre count' });
+    const checkbox = getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Count-in' });
     expect(checkbox).not.toBeChecked();
 
     await user.click(checkbox);
@@ -108,17 +108,34 @@ describe('EventsTab', () => {
     ]);
   });
 
-  it('disables the pre count of a cue on the first beat', async () => {
+  it('counts in a tempo change unless it is turned off', async () => {
+    const user = userEvent.setup();
+    const onEventsChange = vi.fn();
+    await renderComponent({
+      initialEvents: [createTempoChangeEvent({ measure: 3 })],
+      onEventsChange,
+    });
+
+    const checkbox = getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Count-in' });
+    expect(checkbox).toBeChecked();
+
+    await user.click(checkbox);
+
+    expect(checkbox).not.toBeChecked();
+    expect(onEventsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ countIn: false, measure: 3, type: 'tempoChange' }),
+    ]);
+  });
+
+  it('disables the count-in of a cue on the first beat', async () => {
     await renderComponent({
       initialEvents: [createCueEvent({ id: 'first' }), createCueEvent({ id: 'later', measure: 3 })],
     });
 
     expect(
-      getGroup('Measure 1, beat 1').getByRole('checkbox', { name: 'Pre count' }),
+      getGroup('Measure 1, beat 1').getByRole('checkbox', { name: 'Count-in' }),
     ).toBeDisabled();
-    expect(
-      getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Pre count' }),
-    ).toBeEnabled();
+    expect(getGroup('Measure 3, beat 1').getByRole('checkbox', { name: 'Count-in' })).toBeEnabled();
   });
 
   it('adds a tempo change on beat 1 of the second measure with the song tempo', async () => {

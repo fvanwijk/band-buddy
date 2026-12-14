@@ -2,17 +2,21 @@ import { IconPlus } from '@tabler/icons-react';
 import type { FC } from 'react';
 import { useMemo, useState } from 'react';
 
+import { useGetCueOffsetBeats } from '../../../../api/useSettings';
 import type { EventPosition } from '../../../../song-events/editEvents';
 import { compareSongEvents } from '../../../../song-events/groupEventsByPosition';
 import { buildSongMap, findSegmentByMeasure } from '../../../../song-events/songMap';
 import {
   getCountInBars,
+  getCueBars,
   getTimelineMeasureCount,
   MEASURES_PER_ROW,
+  packBarsIntoRows,
 } from '../../../../song-events/timelineLayout';
 import type { SongEventIssue } from '../../../../song-events/validateSongEvents';
 import type { SongEvent } from '../../../../types';
 import { Button } from '../../../../ui/Button';
+import type { TimelineBarData } from './TimelineBar';
 import { TimelineMeasure } from './TimelineMeasure';
 
 type SongTimelineProps = {
@@ -46,7 +50,29 @@ export const SongTimeline: FC<SongTimelineProps> = ({
     () => buildSongMap({ bpm: bpm || 120, events, timeSignature }),
     [bpm, events, timeSignature],
   );
-  const countInBars = useMemo(() => (bpm ? getCountInBars(map) : []), [bpm, map]);
+  const cueOffsetBeats = useGetCueOffsetBeats();
+  const barsByMeasure = useMemo(() => {
+    const bars = [
+      ...(bpm ? getCountInBars(map) : []).map(({ bpm: countInBpm, ...bar }) => ({
+        ...bar,
+        className: 'bg-amber-400/50',
+        label: `Count-in at ${countInBpm} BPM`,
+      })),
+      ...getCueBars(map, events, cueOffsetBeats).map(({ preCount, text, ...bar }) => ({
+        ...bar,
+        // Hatched when only the cue is spoken earlier, solid when it is counted in as well
+        className: preCount
+          ? 'bg-sky-400/50'
+          : 'bg-[repeating-linear-gradient(135deg,var(--color-sky-400)_0_2px,transparent_2px_5px)] opacity-60',
+        label: preCount ? `Count-in for cue "${text}"` : `Cue "${text}" is spoken earlier`,
+      })),
+    ];
+    const grouped = new Map<number, TimelineBarData[]>();
+    for (const { measure, ...bar } of bars) {
+      grouped.set(measure, [...(grouped.get(measure) ?? []), bar]);
+    }
+    return new Map([...grouped].map(([measure, items]) => [measure, packBarsIntoRows(items)]));
+  }, [bpm, cueOffsetBeats, events, map]);
   const eventsByMeasure = useMemo(() => {
     const byMeasure = new Map<number, SongEvent[]>();
     for (const event of events.toSorted(compareSongEvents)) {
@@ -69,8 +95,8 @@ export const SongTimeline: FC<SongTimelineProps> = ({
 
             return (
               <TimelineMeasure
+                bars={barsByMeasure.get(measure) ?? []}
                 beatsPerMeasure={findSegmentByMeasure(map, measure).beatsPerMeasure}
-                countInBars={countInBars.filter((bar) => bar.measure === measure)}
                 dragging={dragging}
                 events={eventsByMeasure.get(measure) ?? []}
                 getEventLabel={getEventLabel}

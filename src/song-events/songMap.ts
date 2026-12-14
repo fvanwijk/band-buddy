@@ -12,6 +12,8 @@ export type SongSegment = {
   /** Beats from the start of the song (0-based) to the start of this segment */
   startBeat: number;
   startMeasure: number;
+  /** Set when the change that starts this segment is not counted in */
+  skipsCountIn?: true;
   startMs: number;
   subdivisionsPerBeat: number;
 };
@@ -91,12 +93,16 @@ export const findSegmentByMs = (map: SongMap, ms: number) =>
 export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOptions): SongMap => {
   const changes = new Map<
     number,
-    { beatsPerMeasure?: number; bpm?: number; subdivisionsPerBeat?: number }
+    { beatsPerMeasure?: number; bpm?: number; skipsCountIn?: true; subdivisionsPerBeat?: number }
   >();
 
   for (const event of events) {
     if (event.type === 'tempoChange') {
-      changes.set(event.measure, { ...changes.get(event.measure), bpm: event.bpm });
+      changes.set(event.measure, {
+        ...changes.get(event.measure),
+        bpm: event.bpm,
+        ...(event.countIn === false ? { skipsCountIn: true as const } : {}),
+      });
     } else if (event.type === 'timeSignatureChange') {
       changes.set(event.measure, {
         ...changes.get(event.measure),
@@ -133,6 +139,7 @@ export const buildSongMap = ({ bpm, events = [], timeSignature }: BuildSongMapOp
     segments.push({
       beatsPerMeasure: change.beatsPerMeasure ?? previous.beatsPerMeasure,
       bpm: change.bpm ?? previous.bpm,
+      ...(change.skipsCountIn ? { skipsCountIn: change.skipsCountIn } : {}),
       startBeat: previous.startBeat + beats,
       startMeasure: measure,
       startMs: previous.startMs + beatsToMs(beats, previous.bpm),
@@ -149,6 +156,18 @@ export const positionToBeat = (map: SongMap, measure: number, beat = 1) => {
   return (
     segment.startBeat + (measure - segment.startMeasure) * segment.beatsPerMeasure + (beat - 1)
   );
+};
+
+/** Inverse of positionToBeat */
+export const beatToPosition = (map: SongMap, beat: number): SongPosition => {
+  const segment = findSegmentByBeat(map, beat);
+  const beatsIntoSegment = beat - segment.startBeat;
+  const measuresIntoSegment = Math.floor(beatsIntoSegment / segment.beatsPerMeasure);
+
+  return {
+    beat: beatsIntoSegment - measuresIntoSegment * segment.beatsPerMeasure + 1,
+    measure: segment.startMeasure + measuresIntoSegment,
+  };
 };
 
 export const positionToMs = (map: SongMap, measure: number, beat = 1) => {
@@ -170,11 +189,11 @@ export const msToPosition = (map: SongMap, ms: number): SongPosition => {
   };
 };
 
-/** One count-in for every segment that starts with a different tempo than the one before */
+/** One count-in for every segment that starts with a different tempo than the one before, unless the change opts out */
 export const getCountIns = (map: SongMap): CountIn[] =>
   map.segments.flatMap((segment, index) => {
     const previous = map.segments[index - 1];
-    if (!previous || previous.bpm === segment.bpm) {
+    if (!previous || previous.bpm === segment.bpm || segment.skipsCountIn) {
       return [];
     }
 

@@ -157,7 +157,7 @@ export const EventsTab: FC<EventsTabProps> = ({
             value={view}
           />
         }
-        help="Events happen at a measure and beat while the metronome is running. Select a beat on the timeline to add events there, or an event to edit it, and drag an event to another beat to move it. A cue is spoken, a marker labels a part of the song like a verse or chorus, and a text is shown as it is, for example lyrics. Cues and the count-in before a tempo change are spoken when the cue/pre count volume is above 0, and cues are always spoken in English. A tempo or time signature change always starts on beat 1 of a measure. The amber bar shows where the count-in before a tempo change is spoken."
+        help="Events happen at a measure and beat while the metronome is running. Select a beat on the timeline to add events there, or an event to edit it, and drag an event to another beat to move it. A cue is spoken, a marker labels a part of the song like a verse or chorus, and a text is shown as it is, for example lyrics. Cues and the count-in before a tempo change are spoken when the cue/pre count volume is above 0, and cues are always spoken in English. A tempo or time signature change always starts on beat 1 of a measure. The bars below a measure show where things are spoken ahead: amber for the count-in before a tempo change, blue for a cue that is spoken earlier because of the cue offset (hatched), or counted in (solid). Overlapping bars are shown on separate rows."
         title="Events"
       />
 

@@ -3,16 +3,18 @@ import { useState } from 'react';
 
 import type { EventPosition } from '../../../../song-events/editEvents';
 import { isChangeEvent } from '../../../../song-events/groupEventsByPosition';
-import type { CountInBar } from '../../../../song-events/timelineLayout';
 import type { SongEventIssue } from '../../../../song-events/validateSongEvents';
 import type { SongEvent } from '../../../../types';
 import { cn } from '../../../../utils/cn';
 import { eventTypeColors } from '../eventTypeInfo';
+import type { TimelineBarData } from './TimelineBar';
+import { TimelineBars } from './TimelineBars';
 import { TimelineChip } from './TimelineChip';
 
 type TimelineMeasureProps = {
+  /** The parts of the measure that are spoken ahead, in rows of bars that don't overlap */
+  bars: TimelineBarData[][];
   beatsPerMeasure: number;
-  countInBars: CountInBar[];
   /** The event that is being dragged, if any */
   dragging: SongEvent | null;
   /** The events in this measure, in playback order */
@@ -30,8 +32,8 @@ type TimelineMeasureProps = {
 };
 
 export const TimelineMeasure: FC<TimelineMeasureProps> = ({
+  bars,
   beatsPerMeasure,
-  countInBars,
   dragging,
   events,
   getEventLabel,
@@ -161,18 +163,7 @@ export const TimelineMeasure: FC<TimelineMeasureProps> = ({
         ))}
       </div>
 
-      <div className="relative h-1.5 rounded bg-slate-800/60">
-        {countInBars.map(({ bpm, left, width }) => (
-          <div
-            aria-label={`Count-in at ${bpm} BPM`}
-            className="absolute inset-y-0 rounded bg-amber-400/50"
-            key={`${bpm}-${left}`}
-            role="img"
-            style={{ left: `${left * 100}%`, width: `${width * 100}%` }}
-            title={`Count-in at ${bpm} BPM`}
-          />
-        ))}
-      </div>
+      <TimelineBars rows={bars} />
 
       <div className="flex min-h-5 flex-col items-start gap-1">
         {events.filter((event) => !isChangeEvent(event)).map(renderChip)}

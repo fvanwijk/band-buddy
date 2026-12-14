@@ -312,6 +312,16 @@ describe('songMap', () => {
       expect(getCountIns(map)).toEqual([]);
     });
 
+    it('has no count-in when the tempo change opts out', () => {
+      const map = buildSongMap({
+        bpm: 100,
+        events: [createTempoChangeEvent({ bpm: 120, countIn: false, measure: 3 })],
+      });
+
+      expect(getCountIns(map)).toEqual([]);
+      expect(map.segments[1].bpm).toBe(120);
+    });
+
     it('has no count-in when the tempo change repeats the current tempo', () => {
       const map = buildSongMap({
         bpm: 100,

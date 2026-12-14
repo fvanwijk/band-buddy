@@ -65,6 +65,8 @@ export const textEventSchema = songEventPositionSchema.extend({
 export const tempoChangeEventSchema = songEventPositionSchema.extend({
   beat: z.literal(1),
   bpm: z.number().min(1).max(300),
+  // Counted in unless set to false, because a subtle tempo change doesn't need it
+  countIn: z.boolean().optional(),
   type: z.literal('tempoChange'),
 });
 export const timeSignatureChangeEventSchema = songEventPositionSchema.extend({

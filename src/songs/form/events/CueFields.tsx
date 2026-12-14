@@ -26,7 +26,7 @@ export const CueFields: FC<CueFieldsProps> = ({ event, onChange }) => {
       <Checkbox
         checked={!isOnFirstBeat && (event.preCount ?? false)}
         disabled={isOnFirstBeat}
-        label="Pre count"
+        label="Count-in"
         onChange={(changeEvent) => onChange({ preCount: changeEvent.target.checked })}
         title={
           isOnFirstBeat

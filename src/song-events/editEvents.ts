@@ -20,6 +20,7 @@ export type NewEventDefaults = {
 
 export type EventPatch = Partial<{
   bpm: number;
+  countIn: boolean;
   isLyrics: boolean;
   midiEventId: string;
   preCount: boolean;

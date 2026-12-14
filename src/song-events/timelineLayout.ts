@@ -1,5 +1,5 @@
 import type { SongEvent } from '../types';
-import { findSegmentByMeasure, getCountIns } from './songMap';
+import { beatToPosition, findSegmentByMeasure, getCountIns, positionToBeat } from './songMap';
 import type { SongMap } from './songMap';
 
 export const MEASURES_PER_ROW = 4;
@@ -51,3 +51,62 @@ export const getCountInBars = (map: SongMap): CountInBar[] =>
         return { bpm, left, measure, width: 1 - left };
       }),
     );
+
+/** Spreads bars over rows so that no two bars in a row overlap */
+export const packBarsIntoRows = <T extends { left: number; width: number }>(bars: T[]): T[][] => {
+  const rows: T[][] = [];
+  for (const bar of bars.toSorted((a, b) => a.left - b.left)) {
+    const row = rows.find((items) => {
+      const last = items[items.length - 1];
+      return last.left + last.width <= bar.left + 1e-9;
+    });
+    if (row) {
+      row.push(bar);
+    } else {
+      rows.push([bar]);
+    }
+  }
+  return rows;
+};
+
+/** The part of a measure that is filled for a cue, as fractions of the measure's width */
+export type CueBar = {
+  left: number;
+  measure: number;
+  /** Whether the cue is counted in, instead of only being spoken earlier */
+  preCount: boolean;
+  text: string;
+  width: number;
+};
+
+/**
+ * The stretch before every cue that it is spoken earlier because of the cue offset. The bar runs
+ * from where the cue is spoken to the cue's configured position.
+ */
+export const getCueBars = (map: SongMap, events: SongEvent[], cueOffsetBeats: number): CueBar[] =>
+  events.flatMap((event) => {
+    // A cue on the very first beat is spoken before the pre count and can't move earlier
+    if (event.type !== 'cue' || (event.measure === 1 && event.beat === 1)) {
+      return [];
+    }
+
+    const configuredBeat = positionToBeat(map, event.measure, event.beat);
+    const spokenBeat = Math.max(0, configuredBeat + cueOffsetBeats);
+    if (spokenBeat >= configuredBeat) {
+      return [];
+    }
+
+    const start = beatToPosition(map, spokenBeat);
+    const end = { beat: event.beat, measure: event.measure };
+
+    return Array.from({ length: end.measure - start.measure + 1 }, (_, index): CueBar[] => {
+      const measure = start.measure + index;
+      const { beatsPerMeasure } = findSegmentByMeasure(map, measure);
+      const left = measure === start.measure ? (start.beat - 1) / beatsPerMeasure : 0;
+      const right = measure === end.measure ? (end.beat - 1) / beatsPerMeasure : 1;
+
+      return right > left
+        ? [{ left, measure, preCount: !!event.preCount, text: event.text, width: right - left }]
+        : [];
+    }).flat();
+  });
