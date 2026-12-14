@@ -21,7 +21,7 @@ import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Dialog } from '../../../ui/Dialog';
 import { timeSignatureOptions } from '../timeSignatureOptions';
-import { EventGroupCard } from './EventGroupCard';
+import { EventGroupEditor } from './EventGroupEditor';
 import { eventTypeInfo, eventTypes } from './eventTypeInfo';
 import { SongTimeline } from './timeline/SongTimeline';
 
@@ -132,8 +132,9 @@ export const EventsTab: FC<EventsTabProps> = ({
     }
   };
 
-  const renderGroupCard = (group: SongEventGroup) => (
-    <EventGroupCard
+  const renderGroupEditor = (group: SongEventGroup, className?: string) => (
+    <EventGroupEditor
+      className={className}
       group={group}
       hasMidiEvents={hasMidiEvents}
       issuesByEventId={issuesByEventId}
@@ -230,12 +231,12 @@ export const EventsTab: FC<EventsTabProps> = ({
           />
           {selectedGroup && (
             <Dialog
-              contentClassName="max-w-2xl"
+              contentClassName="max-w-3xl"
               onClose={() => setSelected(null)}
               open
               title={`Measure ${selectedGroup.measure}, beat ${selectedGroup.beat}`}
             >
-              {renderGroupCard(selectedGroup)}
+              {renderGroupEditor(selectedGroup)}
             </Dialog>
           )}
         </>
@@ -244,7 +245,11 @@ export const EventsTab: FC<EventsTabProps> = ({
           No events yet.
         </div>
       ) : (
-        <div className="flex flex-col gap-3">{groups.map(renderGroupCard)}</div>
+        <div className="flex flex-col gap-6">
+          {groups.map((group) =>
+            renderGroupEditor(group, 'border-t border-slate-800 pt-6 first:border-t-0 first:pt-0'),
+          )}
+        </div>
       )}
     </Card>
   );

@@ -129,6 +129,15 @@ describe('SongDetailPage', () => {
     expect(screen.getByRole('link', { name: 'September' })).toHaveAttribute('href', '/play/0/1');
   });
 
+  it('edits the song on the events tab when the sequencer tab is open', async () => {
+    await renderComponent({ tab: 'midi' });
+
+    expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/songs/edit/0/events?returnUrl=%2Fplay%2F0%2F0%2Fmidi',
+    );
+  });
+
   it('renders the Spotify player when the song has a Spotify ID', async () => {
     await renderComponent();
 

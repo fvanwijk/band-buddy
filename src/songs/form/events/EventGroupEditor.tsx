@@ -8,9 +8,10 @@ import type { SongEventIssue } from '../../../song-events/validateSongEvents';
 import type { MidiEvent, SongEvent, SongEventType } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { InputField } from '../../../ui/form/InputField';
+import { cn } from '../../../utils/cn';
 import { CueFields } from './CueFields';
 import { EventRow } from './EventRow';
-import { eventTypeInfo, eventTypes } from './eventTypeInfo';
+import { eventTypeColors, eventTypeInfo, eventTypes } from './eventTypeInfo';
 import { MarkerFields } from './MarkerFields';
 import { MidiButtonFields } from './MidiButtonFields';
 import { applyOnEnter, readClampedInteger } from './numberInput';
@@ -21,7 +22,8 @@ import { TimeSignatureFields } from './TimeSignatureFields';
 const MAX_BEAT = 16;
 const MAX_MEASURE = 9999;
 
-type EventGroupCardProps = {
+type EventGroupEditorProps = {
+  className?: string;
   group: SongEventGroup;
   hasMidiEvents: boolean;
   issuesByEventId: Map<string, SongEventIssue[]>;
@@ -32,7 +34,8 @@ type EventGroupCardProps = {
   onUpdate: (eventId: string, patch: EventPatch) => void;
 };
 
-export const EventGroupCard: FC<EventGroupCardProps> = ({
+export const EventGroupEditor: FC<EventGroupEditorProps> = ({
+  className,
   group,
   hasMidiEvents,
   issuesByEventId,
@@ -68,9 +71,9 @@ export const EventGroupCard: FC<EventGroupCardProps> = ({
   return (
     <section
       aria-label={`Measure ${measure}, beat ${beat}`}
-      className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4"
+      className={cn('flex flex-col divide-y divide-slate-800', className)}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 pb-4">
         <div className="w-28">
           <InputField
             defaultValue={measure}
@@ -124,22 +127,24 @@ export const EventGroupCard: FC<EventGroupCardProps> = ({
         )}
       </div>
 
-      <div className="flex flex-col gap-3">
-        {group.events.map((event) => (
-          <EventRow
-            icon={eventTypeInfo[event.type].icon}
-            issues={issuesByEventId.get(event.id)}
-            key={event.id}
-            label={eventTypeInfo[event.type].label}
-            noun={eventTypeInfo[event.type].noun}
-            onDelete={() => onDelete(event.id)}
-          >
-            {renderFields(event)}
-          </EventRow>
-        ))}
-      </div>
+      {group.events.map((event) => (
+        <EventRow
+          icon={
+            <span className={eventTypeColors[event.type].icon}>
+              {eventTypeInfo[event.type].icon}
+            </span>
+          }
+          issues={issuesByEventId.get(event.id)}
+          key={event.id}
+          label={eventTypeInfo[event.type].label}
+          noun={eventTypeInfo[event.type].noun}
+          onDelete={() => onDelete(event.id)}
+        >
+          {renderFields(event)}
+        </EventRow>
+      ))}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pt-4">
         {eventTypes.map((type) => {
           const { label, noun } = eventTypeInfo[type];
           const { isAvailable, reason } = availability[type];

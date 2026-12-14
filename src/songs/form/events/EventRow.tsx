@@ -13,6 +13,7 @@ type EventRowProps = {
   onDelete: () => void;
 };
 
+// An event is a row of its type on the left, its fields in the middle and a delete button on the right
 export const EventRow: FC<EventRowProps> = ({
   children,
   icon,
@@ -21,26 +22,34 @@ export const EventRow: FC<EventRowProps> = ({
   noun,
   onDelete,
 }) => (
-  <div className="flex flex-col gap-1">
-    <div className="grid grid-cols-[auto_1fr_auto] items-start gap-3 sm:grid-cols-[150px_1fr_auto]">
-      <div className="flex items-center gap-2 self-center text-sm text-slate-300" title={label}>
-        {icon}
-        <span className="hidden sm:inline">{label}</span>
-      </div>
-      <div>
-        {children}
-        {issues.map((issue) => (
-          <p
-            className={cn(
-              'mt-1 text-xs',
-              issue.severity === 'error' ? 'text-red-400' : 'text-amber-300',
-            )}
-            key={issue.code}
-          >
-            {issue.message}
-          </p>
-        ))}
-      </div>
+  <div
+    aria-label={label}
+    className="grid grid-cols-[auto_1fr_auto] items-start gap-3 py-4 sm:grid-cols-[180px_1fr_auto]"
+    role="group"
+  >
+    {/* The type and the delete button are centered on the first field */}
+    <h4
+      className="flex h-[2.125rem] items-center gap-2 text-sm font-medium text-slate-200"
+      title={label}
+    >
+      {icon}
+      <span className="hidden sm:inline">{label}</span>
+    </h4>
+    <div>
+      {children}
+      {issues.map((issue) => (
+        <p
+          className={cn(
+            'mt-1 text-xs',
+            issue.severity === 'error' ? 'text-red-400' : 'text-amber-300',
+          )}
+          key={issue.code}
+        >
+          {issue.message}
+        </p>
+      ))}
+    </div>
+    <div className="flex h-[2.125rem] items-center">
       <DeleteButton onClick={onDelete} title={`Delete ${noun}`} />
     </div>
   </div>

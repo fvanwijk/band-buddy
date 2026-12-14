@@ -13,7 +13,7 @@ export const defaultTabOptions = [
   { label: 'Lyrics', value: 'lyrics' },
   { label: 'Sheet music', value: 'sheet-music' },
   { label: 'Notes', value: 'text-notes' },
-  { label: 'MIDI buttons', value: 'midi' },
+  { label: 'Sequencer', value: 'midi' },
 ];
 
 export function SettingsTab({ register }: SettingsTabProps) {
