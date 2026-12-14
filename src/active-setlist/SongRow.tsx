@@ -20,7 +20,7 @@ export function SongRow({ index, setlistId, setlistSongId, song }: SongRowProps)
   return (
     <li>
       <Link
-        className="grid cursor-pointer grid-cols-[25px_4fr_75px] gap-4 px-6 py-2 text-sm text-slate-200 transition hover:bg-slate-900/80 sm:grid-cols-[25px_6fr_2fr_2fr_2fr]"
+        className="grid cursor-pointer grid-cols-[25px_4fr_75px] gap-4 px-6 py-2 text-sm text-slate-200 transition hover:bg-slate-900/80 sm:grid-cols-[25px_minmax(0,6fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(0,2fr)]"
         state={songChangeTriggerState}
         to={setlistId ? `/play/${setlistId}/${setlistSongId}` : '#'}
       >
