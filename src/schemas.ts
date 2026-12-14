@@ -55,8 +55,10 @@ export const midiButtonEventSchema = songEventPositionSchema.extend({
   midiEventId: z.string(),
   type: z.literal('midiButton'),
 });
-// Text is shown verbatim in the timeline, whitespace and newlines included
+// Text is shown verbatim in the timeline, whitespace and newlines included. As lyrics it is
+// monospaced with the chords highlighted.
 export const textEventSchema = songEventPositionSchema.extend({
+  isLyrics: z.boolean().optional(),
   text: z.string().min(1),
   type: z.literal('text'),
 });

@@ -19,7 +19,9 @@ export type MidiButtonsDisplayProps = {
   midiEvents?: MidiEvent[];
   onTriggerEvent?: (event: MidiEvent) => void;
   songEvents?: SongEvent[];
+  songKey?: string;
   timeSignature?: string;
+  transpose?: number;
 };
 
 export function MidiButtonsDisplay({
@@ -31,7 +33,9 @@ export function MidiButtonsDisplay({
   midiEvents,
   onTriggerEvent,
   songEvents,
+  songKey,
   timeSignature,
+  transpose,
 }: MidiButtonsDisplayProps) {
   const getFadeOutStyle = useMidiButtonFadeOut(highlightedMidiEventId);
 
@@ -105,7 +109,9 @@ export function MidiButtonsDisplay({
           midiEvents={midiEvents}
           onTriggerEvent={onTriggerEvent}
           songEvents={songEvents}
+          songKey={songKey}
           timeSignature={timeSignature}
+          transpose={transpose}
         />
       )}
       <p className="mb-4 text-xs text-slate-500">

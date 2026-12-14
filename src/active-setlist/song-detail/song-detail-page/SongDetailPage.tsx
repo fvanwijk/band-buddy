@@ -344,7 +344,9 @@ export function SongDetailPage() {
             midiEvents={currentSong.midiEvents}
             onTriggerEvent={handleTriggerMidiEvent}
             songEvents={currentSong.events}
+            songKey={currentSong.key}
             timeSignature={currentSong.timeSignature}
+            transpose={isLyricsTransposed(currentSong) ? currentSong.transpose : 0}
           />
         </div>
       ),

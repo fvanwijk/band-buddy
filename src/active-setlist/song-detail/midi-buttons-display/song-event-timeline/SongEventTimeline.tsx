@@ -7,6 +7,7 @@ import { eventTypeColors, eventTypeInfo } from '../../../../songs/form/events/ev
 import type { MidiEvent, SongEvent } from '../../../../types';
 import { Button } from '../../../../ui/Button';
 import { cn } from '../../../../utils/cn';
+import { LyricsText } from '../../lyrics/LyricsText';
 import { usePlaybackPosition } from '../../playbackPosition';
 
 export type SongEventTimelineProps = {
@@ -17,7 +18,10 @@ export type SongEventTimelineProps = {
   midiEvents: MidiEvent[];
   onTriggerEvent?: (event: MidiEvent) => void;
   songEvents: SongEvent[];
+  songKey?: string;
   timeSignature?: string;
+  /** Semitones that lyrics in the events are transposed by */
+  transpose?: number;
 };
 
 export const SongEventTimeline: FC<SongEventTimelineProps> = ({
@@ -28,7 +32,9 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
   midiEvents,
   onTriggerEvent,
   songEvents,
+  songKey,
   timeSignature,
+  transpose = 0,
 }) => {
   const midiEventLabels = new Map(midiEvents.map((midiEvent) => [midiEvent.id, midiEvent.label]));
   const groups = groupEventsByPosition(songEvents);
@@ -140,7 +146,11 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
 
                 // Text takes the space it needs, with its whitespace and newlines as they were entered
                 if (event.type === 'text') {
-                  return (
+                  return event.isLyrics ? (
+                    <li key={event.id} className="min-w-0 overflow-x-auto py-2.5">
+                      <LyricsText lyrics={event.text} songKey={songKey} transpose={transpose} />
+                    </li>
+                  ) : (
                     <li
                       key={event.id}
                       className="py-2.5 text-sm break-words whitespace-pre-wrap text-slate-100"

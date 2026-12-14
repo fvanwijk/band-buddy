@@ -8,6 +8,7 @@ import {
   createCueEvent,
   createMidiButtonEvent,
   createTempoChangeEvent,
+  createTextEvent,
   createTimeSignatureChangeEvent,
 } from '../../../mocks/songEvents';
 import { createMidiEvents } from '../../../mocks/songs';
@@ -141,6 +142,24 @@ describe('EventsTab', () => {
     expect(
       getGroup('Measure 2, beat 1').getByRole('combobox', { name: 'Time signature' }),
     ).toHaveValue('3/4');
+  });
+
+  it('renders a text as lyrics when the checkbox is checked', async () => {
+    const user = userEvent.setup();
+    const onEventsChange = vi.fn();
+    await renderComponent({ initialEvents: [createTextEvent({ measure: 3 })], onEventsChange });
+
+    const checkbox = getGroup('Measure 3, beat 1').getByRole('checkbox', {
+      name: 'Render as lyrics',
+    });
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(checkbox);
+
+    expect(checkbox).toBeChecked();
+    expect(onEventsChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ isLyrics: true, type: 'text' }),
+    ]);
   });
 
   it('adds several events to one position', async () => {

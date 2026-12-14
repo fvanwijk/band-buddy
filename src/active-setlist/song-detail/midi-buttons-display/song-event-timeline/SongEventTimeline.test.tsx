@@ -61,6 +61,25 @@ describe('SongEventTimeline', () => {
     );
   });
 
+  it('renders text as lyrics with the chords highlighted, transposed with the song', () => {
+    renderComponent({
+      songEvents: [createTextEvent({ isLyrics: true, text: 'Am   G\nHello world' })],
+      songKey: 'Am',
+      transpose: 2,
+    });
+
+    expect(screen.getByText('Bm').tagName).toBe('STRONG');
+    expect(screen.getByText('A').tagName).toBe('STRONG');
+    expect(screen.getByText(/Hello world/).closest('pre')).toHaveClass('font-mono');
+  });
+
+  it('does not highlight chords in text that is not lyrics', () => {
+    renderComponent({ songEvents: [createTextEvent({ text: 'Am G' })] });
+
+    expect(screen.getByText('Am G')).toBeInTheDocument();
+    expect(screen.queryByText('Am')).not.toBeInTheDocument();
+  });
+
   it('triggers the MIDI event when its button is clicked', async () => {
     const user = userEvent.setup();
     const midiEvent = createMidiEvent({ id: '1', label: 'Piano' });
