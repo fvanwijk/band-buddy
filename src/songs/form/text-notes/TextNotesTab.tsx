@@ -20,8 +20,8 @@ export function TextNotesTab({ register }: TextNotesTabProps) {
         <InputField
           id="notes"
           label="Notes"
+          minRows={3}
           placeholder="Add notes, chord changes, or reminders..."
-          rows={12}
           {...register('notes')}
         />
       </div>
