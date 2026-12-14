@@ -144,6 +144,7 @@ describe('SongForm', () => {
       await screen.findByLabelText('Notes'),
       'Act like a rock star while playing this song',
     );
+    await user.click(screen.getByRole('checkbox', { name: /Always show notes/ }));
 
     // MIDI buttons
     await user.click(screen.getByRole('tab', { name: 'Sequencer' }));
@@ -179,6 +180,7 @@ describe('SongForm', () => {
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
+        alwaysShowNotes: true,
         artist: 'Test Artist',
         bpm: 120,
         canvasPaths: [],

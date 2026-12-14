@@ -20,6 +20,10 @@ describe('resolveAutoSongTab', () => {
     ).toBe('sequencer');
   });
 
+  it('skips the text notes tab when notes are always shown as alert', () => {
+    expect(resolveAutoSongTab({ alwaysShowNotes: true, notes: 'Remember the cue' })).toBe('lyrics');
+  });
+
   it('falls back to lyrics when no content exists', () => {
     expect(resolveAutoSongTab({})).toBe('lyrics');
   });

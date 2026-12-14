@@ -12,6 +12,7 @@ type AlertSeverity = 'error' | 'info' | 'neutral' | 'success' | 'warning';
 
 type AlertProps = {
   children: ReactNode;
+  className?: string;
   hasIcon?: boolean;
   icon?: ReactNode;
   severity?: AlertSeverity;
@@ -33,16 +34,25 @@ const defaultIcons: Record<AlertSeverity, ReactNode> = {
   warning: <IconAlertTriangle className="h-4 w-4" />,
 };
 
-export function Alert({ children, hasIcon = true, icon, severity = 'neutral' }: AlertProps) {
+export function Alert({
+  children,
+  className,
+  hasIcon = true,
+  icon,
+  severity = 'neutral',
+}: AlertProps) {
   return (
     <div
       className={cn(
         'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs',
         alertStyles[severity],
+        className,
       )}
       role="alert"
     >
-      {hasIcon && (icon || defaultIcons[severity])}
+      {hasIcon && (
+        <span className="flex h-lh shrink-0 items-center">{icon || defaultIcons[severity]}</span>
+      )}
       <span>{children}</span>
     </div>
   );

@@ -45,7 +45,7 @@ describe('SongDetailPage', () => {
     defaultTab?: 'lyrics' | 'sequencer' | 'text-notes' | 'sheet-music';
     hideEmptyTabs?: boolean;
     isSupported?: boolean;
-    songCells?: Record<string, string>;
+    songCells?: Record<string, boolean | string>;
     tab?: string;
     triggerState?: { triggerMidi: boolean };
     withAutoMidiButtonTrigger?: boolean;
@@ -209,6 +209,22 @@ describe('SongDetailPage', () => {
     expect(
       await screen.findByRole('tab', { name: 'Text notes', selected: true }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the text notes as alert on every tab when always show notes is enabled', async () => {
+    await renderComponent({ songCells: { alwaysShowNotes: true }, tab: 'sequencer' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Do not play too fast');
+    expect(screen.queryByRole('tab', { name: 'Text notes' })).not.toBeInTheDocument();
+  });
+
+  it('does not show the text notes alert when always show notes is disabled', async () => {
+    await renderComponent({ tab: 'sequencer' });
+
+    expect(
+      await screen.findByRole('tab', { name: 'Sequencer', selected: true }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('hides tabs without data when hide empty tabs is enabled', async () => {

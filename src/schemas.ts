@@ -106,6 +106,7 @@ export type SongLanguage = z.infer<typeof songLanguageSchema>;
 
 // Song
 export const songTableSchema = z.object({
+  alwaysShowNotes: z.boolean().optional(),
   artist: z.string(),
   bpm: z.number().optional(),
   canvasPaths: z.string().optional(), // Stored as JSON string

@@ -310,7 +310,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
               label: 'Sheet Music',
             },
             {
-              content: <TextNotesTab register={register('notes')} />,
+              content: <TextNotesTab register={register} />,
               id: 'text-notes',
               label: 'Text notes',
             },

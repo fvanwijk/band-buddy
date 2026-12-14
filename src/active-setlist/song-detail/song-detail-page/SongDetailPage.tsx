@@ -14,6 +14,7 @@ import { songDetailTabSchema } from '../../../schemas';
 import { isLyricsTransposed } from '../../../songs/getDisplayedKey';
 import { songHasTextNotes } from '../../../songs/songContent';
 import type { MidiEvent } from '../../../types';
+import { Alert } from '../../../ui/Alert';
 import { Button } from '../../../ui/Button';
 import { EditButton } from '../../../ui/EditButton';
 import { EmptyStateBlock } from '../../../ui/empty-state-block/EmptyStateBlock';
@@ -352,7 +353,10 @@ export function SongDetailPage() {
       label: 'Sequencer',
     },
   ];
-  const visibleTabs = hideEmptyTabs ? allTabs.filter(({ hasData }) => hasData) : allTabs;
+  const isNotesAlwaysVisible = !!currentSong.alwaysShowNotes && !!currentSong.notes?.trim();
+  const visibleTabs = (hideEmptyTabs ? allTabs.filter(({ hasData }) => hasData) : allTabs).filter(
+    ({ id }) => !(isNotesAlwaysVisible && id === 'text-notes'),
+  );
 
   const toolbar = (
     <div className="flex items-center gap-4">
@@ -399,7 +403,21 @@ export function SongDetailPage() {
           />
 
           {visibleTabs.length > 0 ? (
-            <Tabs activeTabId={selectedTab} onTabChange={handleTabChange} tabs={visibleTabs} />
+            <Tabs
+              activeTabId={selectedTab}
+              banner={
+                isNotesAlwaysVisible && (
+                  <Alert
+                    className="border-amber-300 bg-amber-400 px-4 py-3 text-base font-semibold text-slate-950"
+                    severity="warning"
+                  >
+                    <span className="whitespace-pre-wrap">{currentSong.notes}</span>
+                  </Alert>
+                )
+              }
+              onTabChange={handleTabChange}
+              tabs={visibleTabs}
+            />
           ) : (
             <EmptyStateBlock icon={<IconEyeOff className="h-8 w-8" />}>
               No tabs with data. Add lyrics, sheet music, notes or MIDI buttons, or disable "Hide

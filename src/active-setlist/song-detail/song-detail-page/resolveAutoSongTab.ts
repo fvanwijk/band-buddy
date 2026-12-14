@@ -14,7 +14,11 @@ export function resolveAutoSongTab(
     return 'sheet-music';
   }
 
-  if (typeof songRow?.notes === 'string' && songRow.notes.trim().length > 0) {
+  if (
+    songRow?.alwaysShowNotes !== true &&
+    typeof songRow?.notes === 'string' &&
+    songRow.notes.trim().length > 0
+  ) {
     return 'text-notes';
   }
 

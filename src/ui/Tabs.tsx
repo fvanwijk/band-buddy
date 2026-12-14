@@ -12,12 +12,14 @@ type TabItem = {
 
 type TabsProps = {
   activeTabId?: string;
+  /** Rendered between the tab list and the tab content, regardless of the active tab */
+  banner?: ReactNode;
   onTabChange?: (tabId: string) => void;
   tabs: TabItem[];
   unmount?: boolean;
 };
 
-export function Tabs({ activeTabId, onTabChange, tabs, unmount = true }: TabsProps) {
+export function Tabs({ activeTabId, banner, onTabChange, tabs, unmount = true }: TabsProps) {
   const [uncontrolledIndex, setUncontrolledIndex] = useState(0);
 
   // Determine if this is controlled or uncontrolled
@@ -58,6 +60,7 @@ export function Tabs({ activeTabId, onTabChange, tabs, unmount = true }: TabsPro
           </Tab>
         ))}
       </TabList>
+      {banner && <div className="pt-6">{banner}</div>}
       <TabPanels className="pt-6">
         {tabs.map((tab, index) => (
           <TabPanel
