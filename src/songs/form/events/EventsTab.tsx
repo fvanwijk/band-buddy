@@ -1,10 +1,9 @@
-import { IconLayoutList, IconPlus, IconTimeline } from '@tabler/icons-react';
+import { IconLayoutList, IconTimeline } from '@tabler/icons-react';
 import type { FC } from 'react';
 import { useMemo, useState } from 'react';
 
 import {
   createSongEvent,
-  getNewEventPosition,
   moveEventGroup,
   moveSongEvent,
   removeSongEvent,
@@ -17,12 +16,12 @@ import { validateSongEvents } from '../../../song-events/validateSongEvents';
 import type { SongEventIssue } from '../../../song-events/validateSongEvents';
 import type { MidiEvent, SongEvent, SongEventType } from '../../../types';
 import { Alert } from '../../../ui/Alert';
-import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Dialog } from '../../../ui/Dialog';
+import { SectionHeader } from '../../../ui/section-header/SectionHeader';
+import { SegmentedControl } from '../../../ui/segmented-control/SegmentedControl';
 import { timeSignatureOptions } from '../timeSignatureOptions';
 import { EventGroupEditor } from './EventGroupEditor';
-import { eventTypeInfo, eventTypes } from './eventTypeInfo';
 import { SongTimeline } from './timeline/SongTimeline';
 
 const DEFAULT_BPM = 120;
@@ -73,20 +72,15 @@ export const EventsTab: FC<EventsTabProps> = ({
       })
     : null;
 
-  const handleAdd = (type: SongEventType, position?: EventPosition) => {
+  const handleAdd = (type: SongEventType, position: EventPosition) => {
     const songTimeSignature = timeSignature || DEFAULT_TIME_SIGNATURE;
-    const newEvent = createSongEvent(
-      type,
-      `${type}-${crypto.randomUUID()}`,
-      position ?? getNewEventPosition(events, type),
-      {
-        bpm: bpm || DEFAULT_BPM,
-        midiEventId: midiEvents[0]?.id ?? '',
-        timeSignature:
-          timeSignatureOptions.find(({ value }) => value !== songTimeSignature)?.value ??
-          songTimeSignature,
-      },
-    );
+    const newEvent = createSongEvent(type, `${type}-${crypto.randomUUID()}`, position, {
+      bpm: bpm || DEFAULT_BPM,
+      midiEventId: midiEvents[0]?.id ?? '',
+      timeSignature:
+        timeSignatureOptions.find(({ value }) => value !== songTimeSignature)?.value ??
+        songTimeSignature,
+    });
 
     onEventsChange([...events, newEvent]);
     if (view === 'timeline') {
@@ -151,11 +145,21 @@ export const EventsTab: FC<EventsTabProps> = ({
 
   return (
     <Card>
-      <p className="text-xs text-slate-500">
-        Events happen at a measure and beat while the metronome is running. Cues and the count-in
-        before a tempo change are spoken when the cue/pre count volume is above 0. Cues are always
-        spoken in English. A tempo or time signature change always starts on beat 1 of a measure.
-      </p>
+      <SectionHeader
+        actions={
+          <SegmentedControl
+            label="View"
+            onChange={handleViewChange}
+            options={[
+              { icon: <IconTimeline className="h-3 w-3" />, label: 'Timeline', value: 'timeline' },
+              { icon: <IconLayoutList className="h-3 w-3" />, label: 'List', value: 'list' },
+            ]}
+            value={view}
+          />
+        }
+        help="Events happen at a measure and beat while the metronome is running. Select a beat on the timeline to add events there, or an event to edit it, and drag an event to another beat to move it. A cue is spoken, a marker labels a part of the song like a verse or chorus, and a text is shown as it is, for example lyrics. Cues and the count-in before a tempo change are spoken when the cue/pre count volume is above 0, and cues are always spoken in English. A tempo or time signature change always starts on beat 1 of a measure. The amber bar shows where the count-in before a tempo change is spoken."
+        title="Events"
+      />
 
       {!bpm && (
         <Alert severity="info">
@@ -163,61 +167,8 @@ export const EventsTab: FC<EventsTabProps> = ({
         </Alert>
       )}
 
-      {!hasMidiEvents && (
-        <Alert severity="info">
-          Create a MIDI button on the MIDI buttons tab to trigger it at a measure and beat.
-        </Alert>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-2 text-sm font-semibold text-slate-200">Add event</h3>
-        {eventTypes.map((type) => (
-          <Button
-            aria-label={`Add ${eventTypeInfo[type].noun}`}
-            color="primary"
-            disabled={type === 'midiButton' && !hasMidiEvents}
-            iconStart={<IconPlus className="h-3 w-3" />}
-            key={type}
-            onClick={() => handleAdd(type)}
-            size="small"
-            type="button"
-            variant="outlined"
-          >
-            {eventTypeInfo[type].label}
-          </Button>
-        ))}
-        <div aria-label="View" className="ml-auto flex gap-1" role="group">
-          <Button
-            aria-pressed={view === 'timeline'}
-            color={view === 'timeline' ? 'primary' : 'default'}
-            iconStart={<IconTimeline className="h-3 w-3" />}
-            onClick={() => handleViewChange('timeline')}
-            size="small"
-            type="button"
-            variant="outlined"
-          >
-            Timeline
-          </Button>
-          <Button
-            aria-pressed={view === 'list'}
-            color={view === 'list' ? 'primary' : 'default'}
-            iconStart={<IconLayoutList className="h-3 w-3" />}
-            onClick={() => handleViewChange('list')}
-            size="small"
-            type="button"
-            variant="outlined"
-          >
-            List
-          </Button>
-        </div>
-      </div>
-
       {view === 'timeline' ? (
         <>
-          <p className="text-xs text-slate-500">
-            Select a beat to add events there, or an event to edit it. Drag an event to another beat
-            to move it. The amber bar shows where the count-in before a tempo change is spoken.
-          </p>
           <SongTimeline
             bpm={bpm}
             estimatedMeasures={estimatedMeasures}
@@ -242,7 +193,7 @@ export const EventsTab: FC<EventsTabProps> = ({
         </>
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-4 text-center text-sm text-slate-400">
-          No events yet.
+          No events yet. Select a beat on the timeline to add one.
         </div>
       ) : (
         <div className="flex flex-col gap-6">

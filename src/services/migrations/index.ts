@@ -7,6 +7,7 @@ import { migrateV2ToV3 } from './v2-to-v3/migration';
 import { migrateV3ToV4 } from './v3-to-v4/migration';
 import { migrateV4ToV5 } from './v4-to-v5/migration';
 import { migrateV5ToV6 } from './v5-to-v6/migration';
+import { migrateV6ToV7 } from './v6-to-v7/migration';
 
 const CURRENT_VERSION = CURRENT_BACKUP_VERSION;
 
@@ -148,6 +149,11 @@ export function migrateBackup(
     if (inputVersion <= 5 && CURRENT_VERSION >= 6) {
       const result = migrateV5ToV6(current);
       current = { tables: result.tables, values: result.values, version: 6 };
+    }
+
+    if (inputVersion <= 6 && CURRENT_VERSION >= 7) {
+      const result = migrateV6ToV7(current);
+      current = { tables: result.tables, values: result.values, version: 7 };
     }
 
     // Final parse and normalize

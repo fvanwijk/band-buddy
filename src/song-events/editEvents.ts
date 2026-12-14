@@ -66,15 +66,6 @@ export const getEventTypeAvailability = (
   };
 };
 
-/** Position for the first event of a new group: the measure after the last event */
-export const getNewEventPosition = (events: SongEvent[], type: SongEventType): EventPosition => {
-  if (events.length === 0) {
-    return { beat: 1, measure: type === 'tempoChange' || type === 'timeSignatureChange' ? 2 : 1 };
-  }
-
-  return { beat: 1, measure: Math.max(...events.map(({ measure }) => measure)) + 1 };
-};
-
 export const createSongEvent = (
   type: SongEventType,
   id: string,

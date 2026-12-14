@@ -10,6 +10,7 @@ import { Alert } from '../../../ui/Alert';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Checkbox } from '../../../ui/Checkbox';
+import { SectionHeader } from '../../../ui/section-header/SectionHeader';
 import { MidiButtonCard } from './MidiButtonCard';
 import { MidiButtonDialog } from './MidiButtonDialog';
 
@@ -94,24 +95,23 @@ export function MidiButtonsTab({
 
       {/* Buttons List */}
       <div>
-        <p className="mb-3 text-xs text-slate-500">
-          Create buttons that send MIDI messages to your instruments. During a performance, click
-          these buttons to instantly switch sounds and trigger instrument parameters on your
-          connected MIDI devices.
-        </p>
-
-        <div className="mb-3 flex items-center gap-4">
-          <h3 className="text-sm font-semibold text-slate-200">MIDI Buttons</h3>
-          <Button
-            color="primary"
-            isIcon
-            onClick={handleOpenAddDialog}
-            title="Add MIDI button"
-            type="button"
-            variant="outlined"
-          >
-            <IconPlus className="h-4 w-4" />
-          </Button>
+        <div className="mb-3">
+          <SectionHeader
+            actions={
+              <Button
+                color="primary"
+                isIcon
+                onClick={handleOpenAddDialog}
+                title="Add MIDI button"
+                type="button"
+                variant="outlined"
+              >
+                <IconPlus className="h-4 w-4" />
+              </Button>
+            }
+            help="Create buttons that send MIDI messages to your instruments. During a performance, click these buttons to instantly switch sounds and trigger instrument parameters on your connected MIDI devices."
+            title="MIDI buttons"
+          />
         </div>
         {!hasMidiEvents ? (
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-4 text-center text-sm text-slate-400">

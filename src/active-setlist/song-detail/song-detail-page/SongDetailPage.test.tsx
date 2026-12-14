@@ -42,7 +42,7 @@ describe('SongDetailPage', () => {
     withSongChangeButton = false,
   }: {
     clearedSongCells?: string[];
-    defaultTab?: 'lyrics' | 'midi' | 'text-notes' | 'sheet-music';
+    defaultTab?: 'lyrics' | 'sequencer' | 'text-notes' | 'sheet-music';
     hideEmptyTabs?: boolean;
     isSupported?: boolean;
     songCells?: Record<string, string>;
@@ -129,15 +129,6 @@ describe('SongDetailPage', () => {
     expect(screen.getByRole('link', { name: 'September' })).toHaveAttribute('href', '/play/0/1');
   });
 
-  it('edits the song on the events tab when the sequencer tab is open', async () => {
-    await renderComponent({ tab: 'midi' });
-
-    expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute(
-      'href',
-      '/songs/edit/0/events?returnUrl=%2Fplay%2F0%2F0%2Fmidi',
-    );
-  });
-
   it('renders the Spotify player when the song has a Spotify ID', async () => {
     await renderComponent();
 
@@ -199,7 +190,7 @@ describe('SongDetailPage', () => {
 
   it('triggers MIDI program change when device is available', async () => {
     const user = userEvent.setup();
-    const { sendProgramChangeMock } = await renderComponent({ tab: 'midi' });
+    const { sendProgramChangeMock } = await renderComponent({ tab: 'sequencer' });
 
     await user.click(await screen.findByRole('button', { name: 'Organ' }));
 
@@ -207,13 +198,13 @@ describe('SongDetailPage', () => {
   });
 
   it('disables midi buttons when MIDI is not supported', async () => {
-    await renderComponent({ isSupported: false, tab: 'midi' });
+    await renderComponent({ isSupported: false, tab: 'sequencer' });
 
     expect(await screen.findByRole('button', { name: 'Organ' })).toBeDisabled();
   });
 
   it('uses explicit route tab even when default tab differs', async () => {
-    await renderComponent({ defaultTab: 'midi', tab: 'text-notes' });
+    await renderComponent({ defaultTab: 'sequencer', tab: 'text-notes' });
 
     expect(
       await screen.findByRole('tab', { name: 'Text notes', selected: true }),
@@ -255,7 +246,7 @@ describe('SongDetailPage', () => {
   it('highlights triggered MIDI button and fades in 1.5 seconds', async () => {
     const user = userEvent.setup();
 
-    await renderComponent({ tab: 'midi' });
+    await renderComponent({ tab: 'sequencer' });
 
     await user.click(await screen.findByRole('button', { name: 'Organ' }));
 

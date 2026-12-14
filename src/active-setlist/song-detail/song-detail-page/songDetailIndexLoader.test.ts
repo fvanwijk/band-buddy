@@ -39,7 +39,7 @@ describe('songDetailIndexLoader', () => {
           },
           songs: {
             '1': {
-              defaultTab: 'midi',
+              defaultTab: 'sequencer',
             },
           },
         },
@@ -49,7 +49,7 @@ describe('songDetailIndexLoader', () => {
 
     const tab = await songDetailIndexLoader(createLoaderArgs('0_0_3'));
 
-    expect(tab).toBe('midi');
+    expect(tab).toBe('sequencer');
   });
 
   it('falls back to lyrics when stored tab is invalid', async () => {

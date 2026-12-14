@@ -6,7 +6,7 @@ import { getEventTypeAvailability } from '../../../song-events/editEvents';
 import type { SongEventGroup } from '../../../song-events/groupEventsByPosition';
 import type { SongEventIssue } from '../../../song-events/validateSongEvents';
 import type { MidiEvent, SongEvent, SongEventType } from '../../../types';
-import { Button } from '../../../ui/Button';
+import { DropdownMenu } from '../../../ui/dropdown-menu/DropdownMenu';
 import { InputField } from '../../../ui/form/InputField';
 import { cn } from '../../../utils/cn';
 import { CueFields } from './CueFields';
@@ -144,28 +144,25 @@ export const EventGroupEditor: FC<EventGroupEditorProps> = ({
         </EventRow>
       ))}
 
-      <div className="flex flex-wrap gap-2 pt-4">
-        {eventTypes.map((type) => {
-          const { label, noun } = eventTypeInfo[type];
-          const { isAvailable, reason } = availability[type];
-          const isMissingMidiButton = type === 'midiButton' && !hasMidiEvents;
+      <div className="pt-4">
+        <DropdownMenu
+          ariaLabel={`Add event to measure ${measure}, beat ${beat}`}
+          iconStart={<IconPlus className="h-3 w-3" />}
+          items={eventTypes.map((type) => {
+            const { isAvailable, reason } = availability[type];
+            const isMissingMidiButton = type === 'midiButton' && !hasMidiEvents;
 
-          return (
-            <Button
-              aria-label={`Add ${noun} to measure ${measure}, beat ${beat}`}
-              disabled={!isAvailable || isMissingMidiButton}
-              iconStart={<IconPlus className="h-3 w-3" />}
-              key={type}
-              onClick={() => onAdd(type, position)}
-              size="small"
-              title={isMissingMidiButton ? 'Create a MIDI button first' : reason}
-              type="button"
-              variant="outlined"
-            >
-              {label}
-            </Button>
-          );
-        })}
+            return {
+              icon: <span className={eventTypeColors[type].icon}>{eventTypeInfo[type].icon}</span>,
+              isDisabled: !isAvailable || isMissingMidiButton,
+              label: eventTypeInfo[type].label,
+              title: isMissingMidiButton ? 'Create a MIDI button first' : reason,
+              value: type,
+            };
+          })}
+          label="Add event"
+          onSelect={(type) => onAdd(type, position)}
+        />
       </div>
     </section>
   );

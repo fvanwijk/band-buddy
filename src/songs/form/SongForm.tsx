@@ -167,8 +167,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
   }, [events, midiEvents, replaceEvents]);
 
   const selectedTab =
-    tab &&
-    ['details', 'lyrics', 'sheet-music', 'text-notes', 'midi', 'events', 'settings'].includes(tab)
+    tab && ['details', 'lyrics', 'sheet-music', 'text-notes', 'sequencer', 'settings'].includes(tab)
       ? tab
       : 'details';
   const songFormBasePath = id ? `/songs/edit/${id}` : '/songs/add';
@@ -190,7 +189,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     } else if (hasLyricsErrors) {
       handleTabChange('lyrics');
     } else if (hasEventsErrors) {
-      handleTabChange('events');
+      handleTabChange('sequencer');
     } else if (hasSettingsErrors) {
       handleTabChange('settings');
     }
@@ -317,32 +316,28 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
             },
             {
               content: (
-                <MidiButtonsTab
-                  instruments={instruments}
-                  midiEvents={midiEvents}
-                  onAddEvent={handleAddMidiEvent}
-                  onDeleteEvent={handleDeleteMidiEvent}
-                  onEditEvent={handleEditMidiEvent}
-                  onMoveEvent={handleMoveMidiEvent}
-                />
-              ),
-              id: 'midi',
-              label: 'MIDI buttons',
-            },
-            {
-              content: (
-                <EventsTab
-                  bpm={bpm}
-                  estimatedMeasures={calculatedMeasures}
-                  events={events}
-                  midiEvents={midiEvents}
-                  onEventsChange={replaceEvents}
-                  timeSignature={timeSignature}
-                />
+                <div className="flex flex-col gap-6">
+                  <MidiButtonsTab
+                    instruments={instruments}
+                    midiEvents={midiEvents}
+                    onAddEvent={handleAddMidiEvent}
+                    onDeleteEvent={handleDeleteMidiEvent}
+                    onEditEvent={handleEditMidiEvent}
+                    onMoveEvent={handleMoveMidiEvent}
+                  />
+                  <EventsTab
+                    bpm={bpm}
+                    estimatedMeasures={calculatedMeasures}
+                    events={events}
+                    midiEvents={midiEvents}
+                    onEventsChange={replaceEvents}
+                    timeSignature={timeSignature}
+                  />
+                </div>
               ),
               hasError: hasEventsErrors,
-              id: 'events',
-              label: 'Events',
+              id: 'sequencer',
+              label: 'Sequencer',
             },
             {
               content: <SettingsTab register={register} />,

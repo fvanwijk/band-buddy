@@ -289,8 +289,6 @@ export function SongDetailPage() {
   const hasLyrics = !!currentSong.lyrics && currentSong.lyrics.trim().length > 0;
   const hasSheetMusic = !!currentSong.sheetMusicFilename;
   const hasNotes = songHasTextNotes(currentSong);
-  // The sequencer tab is edited on the events tab of the song form
-  const editTab = selectedTab === 'midi' ? 'events' : selectedTab;
   const hasMidiEvents = !!currentSong.midiEvents && currentSong.midiEvents.length > 0;
 
   const allTabs = [
@@ -350,7 +348,7 @@ export function SongDetailPage() {
         </div>
       ),
       hasData: hasMidiEvents,
-      id: 'midi',
+      id: 'sequencer',
       label: 'Sequencer',
     },
   ];
@@ -378,7 +376,7 @@ export function SongDetailPage() {
       <MixerButton />
       <SettingsPanel onZoomChange={setZoom} song={currentSong} zoom={zoom} />
       <EditButton
-        to={`/songs/edit/${currentSongId}/${editTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}
+        to={`/songs/edit/${currentSongId}/${selectedTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}
       />
     </div>
   );

@@ -50,23 +50,38 @@ describe('EventsTab', () => {
   // The timeline is the default view; most tests work with the list
   const renderComponent = async (props: HarnessProps = {}) => {
     render(<Harness {...props} />);
-    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
   };
 
   const getGroup = (name: string) => within(screen.getByRole('region', { name }));
 
+  // Events are added in the dialog of a beat on the timeline
+  const addFromTimeline = async (
+    user: ReturnType<typeof userEvent.setup>,
+    noun: string,
+    { beat, measure }: { beat: number; measure: number },
+  ) => {
+    await user.click(
+      screen.getByRole('button', { name: `Select measure ${measure}, beat ${beat}` }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: `Add event to measure ${measure}, beat ${beat}` }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: noun }));
+  };
+
   it('shows an empty state', async () => {
     await renderComponent();
 
-    expect(screen.getByText('No events yet.')).toBeInTheDocument();
+    expect(screen.getByText(/No events yet/)).toBeInTheDocument();
   });
 
-  it('adds a cue on the first measure and edits its text', async () => {
+  it('adds a cue on the timeline and edits its text', async () => {
     const user = userEvent.setup();
     const onEventsChange = vi.fn();
-    await renderComponent({ onEventsChange });
+    render(<Harness onEventsChange={onEventsChange} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add cue' }));
+    await addFromTimeline(user, 'Cue', { beat: 1, measure: 1 });
     const group = getGroup('Measure 1, beat 1');
     await user.type(group.getByLabelText('Cue text'), 'Verse');
 
@@ -107,9 +122,9 @@ describe('EventsTab', () => {
 
   it('adds a tempo change on beat 1 of the second measure with the song tempo', async () => {
     const user = userEvent.setup();
-    await renderComponent({ bpm: 90 });
+    render(<Harness bpm={90} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add tempo change' }));
+    await addFromTimeline(user, 'Tempo change', { beat: 1, measure: 2 });
     const group = getGroup('Measure 2, beat 1');
 
     expect(group.getByLabelText('Tempo (BPM)')).toHaveValue(90);
@@ -119,22 +134,13 @@ describe('EventsTab', () => {
 
   it('adds a time signature change with another signature than the song', async () => {
     const user = userEvent.setup();
-    await renderComponent({ timeSignature: '4/4' });
+    render(<Harness timeSignature="4/4" />);
 
-    await user.click(screen.getByRole('button', { name: 'Add time signature change' }));
+    await addFromTimeline(user, 'Time signature change', { beat: 1, measure: 2 });
 
     expect(
       getGroup('Measure 2, beat 1').getByRole('combobox', { name: 'Time signature' }),
     ).toHaveValue('3/4');
-  });
-
-  it('adds a new position after the last event', async () => {
-    const user = userEvent.setup();
-    await renderComponent({ initialEvents: [createCueEvent({ measure: 6 })] });
-
-    await user.click(screen.getByRole('button', { name: 'Add MIDI button' }));
-
-    expect(screen.getByRole('region', { name: 'Measure 7, beat 1' })).toBeInTheDocument();
   });
 
   it('adds several events to one position', async () => {
@@ -142,9 +148,14 @@ describe('EventsTab', () => {
     await renderComponent({ initialEvents: [createTempoChangeEvent({ measure: 3 })] });
     const group = getGroup('Measure 3, beat 1');
 
-    await user.click(group.getByRole('button', { name: 'Add cue to measure 3, beat 1' }));
-    await user.click(group.getByRole('button', { name: 'Add MIDI button to measure 3, beat 1' }));
-    await user.click(group.getByRole('button', { name: 'Add MIDI button to measure 3, beat 1' }));
+    const addMenu = () => group.getByRole('button', { name: 'Add event to measure 3, beat 1' });
+
+    await user.click(addMenu());
+    await user.click(screen.getByRole('menuitem', { name: 'Cue' }));
+    await user.click(addMenu());
+    await user.click(screen.getByRole('menuitem', { name: 'MIDI button' }));
+    await user.click(addMenu());
+    await user.click(screen.getByRole('menuitem', { name: 'MIDI button' }));
 
     expect(group.getAllByRole('combobox', { name: 'MIDI button' })).toHaveLength(2);
     expect(group.getByLabelText('Cue text')).toBeInTheDocument();
@@ -152,6 +163,7 @@ describe('EventsTab', () => {
   });
 
   it('disables types that are not possible at a position', async () => {
+    const user = userEvent.setup();
     await renderComponent({
       initialEvents: [
         createTempoChangeEvent({ measure: 3 }),
@@ -160,28 +172,42 @@ describe('EventsTab', () => {
         createCueEvent({ beat: 1, id: 'first', measure: 1 }),
       ],
     });
+    const openMenu = (name: string) =>
+      user.click(
+        getGroup(name).getByRole('button', { name: `Add event to ${name.toLowerCase()}` }),
+      );
 
-    const atChange = getGroup('Measure 3, beat 1');
-    expect(atChange.getByRole('button', { name: /Add cue/ })).toBeDisabled();
-    expect(atChange.getByRole('button', { name: /Add tempo change/ })).toBeDisabled();
-    expect(atChange.getByRole('button', { name: /Add time signature change/ })).toBeEnabled();
+    await openMenu('Measure 3, beat 1');
+    expect(screen.getByRole('menuitem', { name: 'Cue' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Tempo change' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Time signature change' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Marker' })).toBeEnabled();
+    await user.keyboard('{Escape}');
 
-    const offBeat = getGroup('Measure 3, beat 3');
-    expect(offBeat.getByRole('button', { name: /Add tempo change/ })).toBeDisabled();
-    expect(offBeat.getByRole('button', { name: /Add tempo change/ })).toHaveAttribute(
+    await openMenu('Measure 3, beat 3');
+    expect(screen.getByRole('menuitem', { name: 'Tempo change' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Tempo change' })).toHaveAttribute(
       'title',
       'Changes are always on beat 1',
     );
+    await user.keyboard('{Escape}');
 
-    const firstMeasure = getGroup('Measure 1, beat 1');
-    expect(firstMeasure.getByRole('button', { name: /Add time signature change/ })).toBeDisabled();
+    await openMenu('Measure 1, beat 1');
+    expect(screen.getByRole('menuitem', { name: 'Time signature change' })).toBeDisabled();
   });
 
   it('needs a MIDI button to add a MIDI button event', async () => {
-    await renderComponent({ midiEvents: [] });
+    const user = userEvent.setup();
+    render(<Harness midiEvents={[]} />);
 
-    expect(screen.getByRole('button', { name: 'Add MIDI button' })).toBeDisabled();
-    expect(screen.getByText(/Create a MIDI button on the MIDI buttons tab/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Select measure 1, beat 1' }));
+    await user.click(screen.getByRole('button', { name: 'Add event to measure 1, beat 1' }));
+
+    expect(screen.getByRole('menuitem', { name: 'MIDI button' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'MIDI button' })).toHaveAttribute(
+      'title',
+      'Create a MIDI button first',
+    );
   });
 
   it('moves all events of a position to another measure', async () => {
@@ -271,7 +297,7 @@ describe('EventsTab', () => {
     await user.click(screen.getByRole('button', { name: 'Delete cue' }));
 
     expect(screen.queryByRole('region')).not.toBeInTheDocument();
-    expect(screen.getByText('No events yet.')).toBeInTheDocument();
+    expect(screen.getByText(/No events yet/)).toBeInTheDocument();
   });
 
   it('shows problems with events', async () => {
@@ -297,7 +323,7 @@ describe('EventsTab', () => {
     const openTimeline = async (props: HarnessProps = {}) => {
       const user = userEvent.setup();
       await renderComponent(props);
-      await user.click(screen.getByRole('button', { name: 'Timeline' }));
+      await user.click(screen.getByRole('radio', { name: 'Timeline' }));
       return user;
     };
 
@@ -446,8 +472,8 @@ describe('EventsTab', () => {
     it('shows the measures with their beats and the song tempo on the first one', async () => {
       await openTimeline({ bpm: 90, timeSignature: '3/4' });
 
-      expect(screen.getByRole('button', { name: 'Timeline' })).toHaveAttribute(
-        'aria-pressed',
+      expect(screen.getByRole('radio', { name: 'Timeline' })).toHaveAttribute(
+        'aria-checked',
         'true',
       );
       expect(getMeasure(1).getByText('90 BPM · 3/4')).toBeInTheDocument();
@@ -500,7 +526,8 @@ describe('EventsTab', () => {
       const dialog = within(screen.getByRole('dialog'));
       expect(dialog.getByRole('heading', { name: 'Measure 2, beat 3' })).toBeInTheDocument();
 
-      await user.click(dialog.getByRole('button', { name: 'Add cue to measure 2, beat 3' }));
+      await user.click(dialog.getByRole('button', { name: 'Add event to measure 2, beat 3' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Cue' }));
       await user.type(dialog.getByLabelText('Cue text'), 'Break');
 
       expect(getMeasure(2).getByRole('button', { name: '3 · Break' })).toBeInTheDocument();
@@ -528,8 +555,8 @@ describe('EventsTab', () => {
       const user = await openTimeline();
 
       await user.click(screen.getByRole('button', { name: 'Select measure 2, beat 3' }));
-      await user.click(screen.getByRole('button', { name: 'List' }));
-      await user.click(screen.getByRole('button', { name: 'Timeline' }));
+      await user.click(screen.getByRole('radio', { name: 'List' }));
+      await user.click(screen.getByRole('radio', { name: 'Timeline' }));
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -573,9 +600,9 @@ describe('EventsTab', () => {
 
       await user.click(screen.getByRole('button', { name: 'Select measure 2, beat 2' }));
 
-      expect(
-        screen.getByRole('button', { name: 'Add tempo change to measure 2, beat 2' }),
-      ).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Add event to measure 2, beat 2' }));
+
+      expect(screen.getByRole('menuitem', { name: 'Tempo change' })).toBeDisabled();
     });
 
     it('moves an event by dragging its chip to another beat', async () => {
@@ -640,7 +667,7 @@ describe('EventsTab', () => {
           onEventsChange={vi.fn()}
         />,
       );
-      await user.click(screen.getByRole('button', { name: 'Timeline' }));
+      await user.click(screen.getByRole('radio', { name: 'Timeline' }));
 
       expect(screen.getByRole('group', { name: 'Measure 32' })).toBeInTheDocument();
     });

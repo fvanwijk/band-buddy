@@ -54,7 +54,7 @@ describe('SongForm', () => {
     const user = userEvent.setup();
     renderComponent();
 
-    await user.click(await screen.findByRole('tab', { name: 'MIDI buttons' }));
+    await user.click(await screen.findByRole('tab', { name: 'Sequencer' }));
 
     expect(screen.getByRole('link', { name: 'Settings → Instruments' })).toHaveAttribute(
       'href',
@@ -66,7 +66,7 @@ describe('SongForm', () => {
     const user = userEvent.setup();
     renderComponent();
 
-    await user.click(await screen.findByRole('tab', { name: 'MIDI buttons' }));
+    await user.click(await screen.findByRole('tab', { name: 'Sequencer' }));
     await user.click(screen.getByRole('checkbox', { name: 'Show MIDI event log' }));
 
     await waitFor(() => {
@@ -82,7 +82,7 @@ describe('SongForm', () => {
     const user = userEvent.setup();
     renderComponent();
 
-    await user.click(await screen.findByRole('tab', { name: 'MIDI buttons' }));
+    await user.click(await screen.findByRole('tab', { name: 'Sequencer' }));
     for (const label of ['First', 'Second']) {
       await user.click(screen.getByRole('button', { name: 'Add MIDI button' }));
       await user.type(await screen.findByLabelText('Button label*'), label);
@@ -146,7 +146,7 @@ describe('SongForm', () => {
     );
 
     // MIDI buttons
-    await user.click(screen.getByRole('tab', { name: 'MIDI buttons' }));
+    await user.click(screen.getByRole('tab', { name: 'Sequencer' }));
 
     await user.click(screen.getByRole('button', { name: 'Add MIDI button' }));
 
@@ -171,8 +171,9 @@ describe('SongForm', () => {
     await user.click(screen.getByRole('button', { name: 'Add button' }));
 
     // Events
-    await user.click(screen.getByRole('tab', { name: 'Events' }));
-    await user.click(screen.getByRole('button', { name: 'Add MIDI button' }));
+    await user.click(screen.getByRole('button', { name: 'Select measure 1, beat 1' }));
+    await user.click(screen.getByRole('button', { name: 'Add event to measure 1, beat 1' }));
+    await user.click(screen.getByRole('menuitem', { name: 'MIDI button' }));
 
     await user.click(screen.getByRole('button', { name: 'Create song' }));
 
@@ -320,9 +321,10 @@ describe('SongForm', () => {
 
     renderComponent({ initialData, onSubmit });
 
-    await user.click(await screen.findByRole('tab', { name: 'Events' }));
-    await user.click(screen.getByRole('button', { name: 'List' }));
-    await user.click(screen.getByRole('button', { name: 'Add cue to measure 3, beat 1' }));
+    await user.click(await screen.findByRole('tab', { name: 'Sequencer' }));
+    await user.click(screen.getByRole('button', { name: 'Select measure 3, beat 1' }));
+    await user.click(screen.getByRole('button', { name: 'Add event to measure 3, beat 1' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Cue' }));
     await user.type(screen.getByLabelText('Cue text'), 'Faster!');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -349,7 +351,7 @@ describe('SongForm', () => {
     await user.click(await screen.findByRole('button', { name: 'Save changes' }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    await user.click(await screen.findByRole('button', { name: 'List' }));
+    await user.click(await screen.findByRole('radio', { name: 'List' }));
     expect(await screen.findByText('A cue needs text to speak')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Cue text'), 'Verse');

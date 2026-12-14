@@ -9,7 +9,6 @@ import {
 import {
   createSongEvent,
   getEventTypeAvailability,
-  getNewEventPosition,
   moveEventGroup,
   moveSongEvent,
   removeSongEvent,
@@ -57,21 +56,6 @@ describe('editEvents', () => {
       expect(availability.midiButton.isAvailable).toBe(true);
       expect(availability.tempoChange.isAvailable).toBe(false);
       expect(availability.timeSignatureChange.isAvailable).toBe(true);
-    });
-  });
-
-  describe('getNewEventPosition', () => {
-    it('starts at the first measure, or the second for changes, without events', () => {
-      expect(getNewEventPosition([], 'cue')).toEqual({ beat: 1, measure: 1 });
-      expect(getNewEventPosition([], 'midiButton')).toEqual({ beat: 1, measure: 1 });
-      expect(getNewEventPosition([], 'tempoChange')).toEqual({ beat: 1, measure: 2 });
-      expect(getNewEventPosition([], 'timeSignatureChange')).toEqual({ beat: 1, measure: 2 });
-    });
-
-    it('uses the measure after the last event', () => {
-      const events = [createCueEvent({ measure: 9 }), createCueEvent({ id: 'b', measure: 4 })];
-
-      expect(getNewEventPosition(events, 'tempoChange')).toEqual({ beat: 1, measure: 10 });
     });
   });
 

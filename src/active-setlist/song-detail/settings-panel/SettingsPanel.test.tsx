@@ -108,11 +108,11 @@ describe('SettingsPanel', () => {
 
     await user.click(screen.getByTitle('Settings'));
     fireEvent.change(screen.getByRole('combobox', { name: 'Default tab' }), {
-      target: { value: 'midi' },
+      target: { value: 'sequencer' },
     });
 
     await waitFor(() => {
-      expect(getPersistedStore()).toContain('"defaultTab":"midi"');
+      expect(getPersistedStore()).toContain('"defaultTab":"sequencer"');
     });
   });
 

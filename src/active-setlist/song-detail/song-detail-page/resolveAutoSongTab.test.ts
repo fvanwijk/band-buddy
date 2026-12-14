@@ -17,7 +17,7 @@ describe('resolveAutoSongTab', () => {
       resolveAutoSongTab({
         midiEvents: JSON.stringify([{ events: [{ instrumentId: '0', programChange: 1 }] }]),
       }),
-    ).toBe('midi');
+    ).toBe('sequencer');
   });
 
   it('falls back to lyrics when no content exists', () => {

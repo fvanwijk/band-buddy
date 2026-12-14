@@ -19,14 +19,14 @@ export function resolveAutoSongTab(
   }
 
   if (Array.isArray(songRow?.midiEvents) && songRow.midiEvents.length > 0) {
-    return 'midi';
+    return 'sequencer';
   }
 
   if (typeof songRow?.midiEvents === 'string') {
     try {
       const parsedMidiEvents = JSON.parse(songRow.midiEvents) as unknown;
       if (Array.isArray(parsedMidiEvents) && parsedMidiEvents.length > 0) {
-        return 'midi';
+        return 'sequencer';
       }
     } catch {
       // Ignore invalid persisted MIDI event payloads and continue falling back.
