@@ -29,6 +29,8 @@ const DEFAULT_TIME_SIGNATURE = '4/4';
 
 type EventsTabProps = {
   bpm?: number;
+  /** Overrides the global cue offset */
+  cueOffsetBeats?: number;
   /** Number of measures the song's duration comes down to, when known */
   estimatedMeasures?: number | null;
   events: SongEvent[];
@@ -39,6 +41,7 @@ type EventsTabProps = {
 
 export const EventsTab: FC<EventsTabProps> = ({
   bpm,
+  cueOffsetBeats,
   estimatedMeasures,
   events,
   midiEvents,
@@ -171,6 +174,7 @@ export const EventsTab: FC<EventsTabProps> = ({
         <>
           <SongTimeline
             bpm={bpm}
+            cueOffsetBeats={cueOffsetBeats}
             estimatedMeasures={estimatedMeasures}
             events={events}
             getEventLabel={getEventLabel}

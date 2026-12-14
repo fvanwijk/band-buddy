@@ -388,6 +388,7 @@ export function SongDetailPage() {
 
           <MetronomeControl
             bpm={currentSong.bpm}
+            cueOffsetBeats={currentSong.cueOffsetBeats}
             events={currentSong.events}
             floatingSlot={isWide ? metronomeSlot : mobileSlot}
             isReady={isReady}

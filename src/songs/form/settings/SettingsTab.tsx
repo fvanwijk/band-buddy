@@ -1,5 +1,7 @@
 import type { UseFormRegister } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 
+import { cueOffsetOptions } from '../../../song-events/cueOffsetOptions';
 import { Card } from '../../../ui/Card';
 import { SelectField } from '../../../ui/form/SelectField';
 import type { SongFormData } from '../SongForm';
@@ -24,6 +26,22 @@ export function SettingsTab({ register }: SettingsTabProps) {
         label="Default tab"
         options={defaultTabOptions}
         {...register('defaultTab')}
+      />
+      <SelectField
+        helperText={
+          <>
+            Overrides the global cue offset in{' '}
+            <Link className="link" to="/settings/general">
+              Settings → General
+            </Link>{' '}
+            for this song.
+          </>
+        }
+        label="Cue offset"
+        options={[{ label: 'Use global setting', value: '' }, ...cueOffsetOptions]}
+        {...register('cueOffsetBeats', {
+          setValueAs: (value) => (value === '' || value == null ? undefined : Number(value)),
+        })}
       />
     </Card>
   );

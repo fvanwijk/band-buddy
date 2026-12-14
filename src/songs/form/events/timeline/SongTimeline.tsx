@@ -21,6 +21,8 @@ import { TimelineMeasure } from './TimelineMeasure';
 
 type SongTimelineProps = {
   bpm?: number;
+  /** Overrides the global cue offset */
+  cueOffsetBeats?: number;
   estimatedMeasures?: number | null;
   events: SongEvent[];
   getEventLabel: (event: SongEvent) => string;
@@ -33,6 +35,7 @@ type SongTimelineProps = {
 
 export const SongTimeline: FC<SongTimelineProps> = ({
   bpm,
+  cueOffsetBeats: songCueOffsetBeats,
   estimatedMeasures,
   events,
   getEventLabel,
@@ -50,7 +53,8 @@ export const SongTimeline: FC<SongTimelineProps> = ({
     () => buildSongMap({ bpm: bpm || 120, events, timeSignature }),
     [bpm, events, timeSignature],
   );
-  const cueOffsetBeats = useGetCueOffsetBeats();
+  const globalCueOffsetBeats = useGetCueOffsetBeats();
+  const cueOffsetBeats = songCueOffsetBeats ?? globalCueOffsetBeats;
   const barsByMeasure = useMemo(() => {
     const bars = [
       ...(bpm ? getCountInBars(map) : []).map(({ bpm: countInBpm, ...bar }) => ({

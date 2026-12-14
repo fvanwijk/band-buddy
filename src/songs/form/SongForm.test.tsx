@@ -391,6 +391,29 @@ describe('SongForm', () => {
     );
   });
 
+  it('should save a cue offset override and clear it again', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderComponent({ initialData: createSong({ cueOffsetBeats: -2 }), onSubmit }, '0');
+
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    const select = screen.getByRole('combobox', { name: 'Cue offset' });
+    expect(select).toHaveValue('-2');
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cueOffsetBeats: -2 }),
+      undefined,
+    );
+
+    await user.selectOptions(select, 'Use global setting');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cueOffsetBeats: undefined }),
+      undefined,
+    );
+  });
+
   it('should preselect the saved language', async () => {
     renderComponent({ initialData: createSong({ language: 'en' }) }, '0');
 

@@ -114,6 +114,7 @@ export const songTableSchema = z.object({
   artist: z.string(),
   bpm: z.number().optional(),
   canvasPaths: z.string().optional(), // Stored as JSON string
+  cueOffsetBeats: z.number().optional(), // Overrides the global cue offset
   defaultTab: z.string().optional(),
   duration: z.number().optional(),
   events: z.string().optional(), // Stored as JSON string
@@ -201,7 +202,8 @@ export const localeSchema = z.string().default('en-US');
 export const themeSchema = z.string().default('emerald');
 export const activeSetlistIdSchema = z.string();
 export const hasSeenWelcomeSchema = z.boolean().default(false);
-export const cueOffsetBeatsSchema = z.number().int().min(-8).max(0).default(0);
+const cueOffsetBeatsValueSchema = z.number().int().min(-8).max(0);
+export const cueOffsetBeatsSchema = cueOffsetBeatsValueSchema.default(0);
 export const ttsVoiceSchema = z.string();
 export const showMidiEventLogPanelSchema = z.boolean().default(false);
 export const hideEmptyTabsSchema = z.boolean().default(false);

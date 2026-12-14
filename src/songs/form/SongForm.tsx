@@ -97,6 +97,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
   const sheetMusicFiles = watch('sheetMusicFiles');
   const sheetMusicFilename = watch('sheetMusicFilename');
   const timeSignature = watch('timeSignature');
+  const cueOffsetBeats = watch('cueOffsetBeats');
 
   const hasDrawings =
     (initialData?.lyricsCanvasPaths && initialData.lyricsCanvasPaths.length > 0) ||
@@ -141,7 +142,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
     'youtubeId',
   ];
   const lyricsFields: (keyof SongFormData)[] = ['lyrics'];
-  const settingsFields: (keyof SongFormData)[] = ['defaultTab'];
+  const settingsFields: (keyof SongFormData)[] = ['cueOffsetBeats', 'defaultTab'];
 
   // Check which tabs have errors
   const hasDetailsErrors = detailsFields.some((field) => !!errors[field]);
@@ -327,6 +328,7 @@ export function SongForm({ backPath, initialData, onSubmit, title }: SongFormPro
                   />
                   <EventsTab
                     bpm={bpm}
+                    cueOffsetBeats={cueOffsetBeats}
                     estimatedMeasures={calculatedMeasures}
                     events={events}
                     midiEvents={midiEvents}

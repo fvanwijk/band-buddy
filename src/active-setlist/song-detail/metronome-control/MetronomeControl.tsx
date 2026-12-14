@@ -20,6 +20,8 @@ const isFirstBeat = ({ beat, measure }: { beat: number; measure: number }) =>
 
 export type MetronomeControlProps = {
   bpm?: number;
+  /** Overrides the global cue offset */
+  cueOffsetBeats?: number;
   events?: SongEvent[];
   /** Sticky element to render the controls in, they are rendered inline without it */
   floatingSlot?: HTMLElement | null;
@@ -36,6 +38,7 @@ export type MetronomeControlProps = {
 
 export function MetronomeControl({
   bpm,
+  cueOffsetBeats: songCueOffsetBeats,
   events,
   floatingSlot,
   isReady,
@@ -65,7 +68,8 @@ export function MetronomeControl({
   const cancelCueRef = useRef<(() => void) | null>(null);
   const ttsVoiceURI = useGetTtsVoice(songLanguage ?? 'en');
   const cueVoiceURI = useGetTtsVoice('en');
-  const cueOffsetBeats = useGetCueOffsetBeats();
+  const globalCueOffsetBeats = useGetCueOffsetBeats();
+  const cueOffsetBeats = songCueOffsetBeats ?? globalCueOffsetBeats;
 
   useEffect(
     () => () => {
