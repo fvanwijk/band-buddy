@@ -92,11 +92,12 @@ export function getProgramChangeLabel(
 ): string | undefined {
   const options = buildProgramOptions(instrument);
 
-  const value = programChange.toString();
-
-  if (options.length === 0) {
+  // Persisted buttons can lack a program number, which must not crash rendering.
+  if (options.length === 0 || typeof programChange !== 'number') {
     return undefined;
   }
+
+  const value = programChange.toString();
 
   const firstOption = options[0];
 

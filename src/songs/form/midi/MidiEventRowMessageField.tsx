@@ -1,7 +1,11 @@
 import type { UseFormRegister, UseFormSetValue } from 'react-hook-form';
 
 import { SelectField } from '../../../ui/form/SelectField';
-import type { MidiSelectOption, MidiSelectOptions } from './instrumentMidiLookupTables';
+import type {
+  MidiSelectOption,
+  MidiSelectOptionGroup,
+  MidiSelectOptions,
+} from './instrumentMidiLookupTables';
 import type { FormData, MidiAction, MidiActionType, RowErrors } from './midiEventRowShared';
 import { MidiNumberField } from './MidiNumberField';
 
@@ -17,6 +21,30 @@ type MidiEventRowMessageFieldProps = {
   setValue: UseFormSetValue<FormData>;
 };
 
+// A program that was learned from the instrument can be missing from its program list.
+const withSelectedProgramOption = (
+  options: MidiSelectOptions,
+  selectedAction: MidiAction | undefined,
+): Array<MidiSelectOption | MidiSelectOptionGroup> => {
+  if (selectedAction?.type === 'controlChange' || selectedAction?.type === 'nrpn') {
+    return options;
+  }
+
+  const program = selectedAction?.programChange;
+  if (typeof program !== 'number' || Number.isNaN(program)) {
+    return options;
+  }
+
+  const value = String(program);
+  const isKnown = options.some((option) =>
+    'options' in option
+      ? option.options.some((groupOption) => groupOption.value === value)
+      : option.value === value,
+  );
+
+  return isKnown ? options : [...options, { label: `Program ${value}`, value }];
+};
+
 export function MidiEventRowMessageField({
   controlChangeControllerOptions,
   hasSelectableOptions,
@@ -30,16 +58,22 @@ export function MidiEventRowMessageField({
 }: MidiEventRowMessageFieldProps) {
   if (selectedActionType === 'programChange') {
     if (hasSelectableOptions) {
+      const selectedProgram =
+        selectedAction?.type === 'controlChange' || selectedAction?.type === 'nrpn'
+          ? undefined
+          : selectedAction?.programChange;
+
       return (
         <SelectField
           error={rowErrors?.programChange}
           label={`Program ${index + 1}`}
-          options={programOptions}
+          options={withSelectedProgramOption(programOptions, selectedAction)}
           {...register(`events.${index}.programChange` as const, {
             required: 'Program is required',
             valueAsNumber: true,
           })}
           required
+          value={String(selectedProgram ?? 0)}
         />
       );
     }

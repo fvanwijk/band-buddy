@@ -83,6 +83,12 @@ describe('useProgramOptions', () => {
     expect(label).toBe('Crunch (7)');
   });
 
+  it('returns no label when the program number is missing', () => {
+    const instrument = createInstrument({ name: 'Nord Stage' });
+
+    expect(getProgramChangeLabel(instrument, undefined as unknown as number)).toBeUndefined();
+  });
+
   it('returns all 128 Rev2 program options when no custom names are defined', () => {
     const instrument = createInstrument({ name: 'Prophet Rev2' });
 

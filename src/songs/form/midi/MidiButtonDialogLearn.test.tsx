@@ -42,14 +42,17 @@ describe('MidiButtonDialog key binding', () => {
     createInstrument({ id: '1', midiInId: '3', midiOutId: '4', name: 'Yamaha Montage' }),
   ];
 
-  const renderComponent = async ({ onClose = vi.fn() }: { onClose?: () => void } = {}) => {
+  const renderComponent = async ({
+    onClose = vi.fn(),
+    onSubmit = vi.fn(),
+    instruments: inst = instruments,
+  }: {
+    onClose?: () => void;
+    onSubmit?: () => void;
+    instruments?: ReturnType<typeof createInstruments>;
+  } = {}) => {
     render(
-      <MidiButtonDialog
-        instruments={instruments}
-        isOpen={true}
-        onClose={onClose}
-        onSubmit={vi.fn()}
-      />,
+      <MidiButtonDialog instruments={inst} isOpen={true} onClose={onClose} onSubmit={onSubmit} />,
       { wrapper: MockRouteProvider },
     );
     await act(async () => Promise.resolve());
@@ -116,6 +119,29 @@ describe('MidiButtonDialog key binding', () => {
 
     expect(screen.getByRole('combobox', { name: /Instrument 1/ })).toHaveValue('0');
     expect(screen.getByRole('combobox', { name: /Program 1/ })).toHaveValue('5');
+  });
+
+  it('submits a learned program that is not in the instrument program list', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    await renderComponent({
+      instruments: [createInstrument({ name: 'Other', programNames: { 0: 'Piano', 1: 'Organ' } })],
+      onSubmit,
+    });
+
+    await user.type(screen.getByLabelText('Button label*'), 'Learned');
+    await user.click(screen.getByRole('button', { name: 'Key binding' }));
+    send('programchange', 0xc0, 99);
+    await waitForCollectWindow();
+
+    expect(screen.getByRole('combobox', { name: /Program 1/ })).toHaveValue('99');
+
+    await user.click(screen.getByRole('button', { name: 'Add button' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        events: [{ instrumentId: '0', programChange: 99, type: 'programChange' }],
+      }),
+    );
   });
 
   it('toggles key binding when clicking the key binding button again', async () => {
