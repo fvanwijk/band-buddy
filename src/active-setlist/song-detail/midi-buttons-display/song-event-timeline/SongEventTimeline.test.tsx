@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 
 import {
   createCueEvent,
+  createMarkerEvent,
   createMidiButtonEvent,
   createTempoChangeEvent,
+  createTextEvent,
 } from '../../../../mocks/songEvents';
 import { createMidiEvent } from '../../../../mocks/songs';
 import { createPlaybackPositionStore, PlaybackPositionContext } from '../../playbackPosition';
@@ -36,6 +38,27 @@ describe('SongEventTimeline', () => {
     expect(screen.getByText('Tempo change 90 BPM')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Piano' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chorus' })).not.toBeInTheDocument();
+  });
+
+  it('shows the marker first and the text last at the same position, keeping whitespace', () => {
+    renderComponent({
+      songEvents: [
+        createTextEvent({ id: 'text', text: 'Set me free\n  tonight' }),
+        createCueEvent({ id: 'cue', text: 'Go' }),
+        createMarkerEvent({ id: 'marker', text: 'Chorus' }),
+      ],
+    });
+
+    const text = screen.getByText(
+      (_, element) => element?.textContent === 'Set me free\n  tonight',
+    );
+    expect(text).toHaveClass('whitespace-pre-wrap');
+    expect(screen.getByText('Chorus').compareDocumentPosition(screen.getByText('Go'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(screen.getByText('Go').compareDocumentPosition(text)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it('triggers the MIDI event when its button is clicked', async () => {

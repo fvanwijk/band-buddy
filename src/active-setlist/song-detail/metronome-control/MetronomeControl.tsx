@@ -94,8 +94,12 @@ export function MetronomeControl({
     return () => observer.disconnect();
   }, [hasBpm]);
 
+  // Text is for reading and not a point to start from
   const sortedEvents = useMemo(
-    () => (events ?? []).toSorted((a, b) => a.measure - b.measure || a.beat - b.beat),
+    () =>
+      (events ?? [])
+        .filter((event) => event.type !== 'text')
+        .toSorted((a, b) => a.measure - b.measure || a.beat - b.beat),
     [events],
   );
   const cues = useMemo(

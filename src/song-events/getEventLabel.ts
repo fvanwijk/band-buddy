@@ -5,6 +5,8 @@ import type { SongEvent } from '../types';
 export const getEventLabel = (event: SongEvent, midiEventLabels: Map<string, string>): string => {
   switch (event.type) {
     case 'cue':
+    case 'marker':
+    case 'text':
       return event.text;
     case 'midiButton':
       return midiEventLabels.get(event.midiEventId) ?? eventTypeInfo.midiButton.label;

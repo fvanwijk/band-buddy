@@ -46,9 +46,19 @@ export const cueEventSchema = songEventPositionSchema.extend({
   text: z.string().min(1),
   type: z.literal('cue'),
 });
+// A marker is only a label in the timeline and a point to start the metronome from
+export const markerEventSchema = songEventPositionSchema.extend({
+  text: z.string().min(1),
+  type: z.literal('marker'),
+});
 export const midiButtonEventSchema = songEventPositionSchema.extend({
   midiEventId: z.string(),
   type: z.literal('midiButton'),
+});
+// Text is shown verbatim in the timeline, whitespace and newlines included
+export const textEventSchema = songEventPositionSchema.extend({
+  text: z.string().min(1),
+  type: z.literal('text'),
 });
 export const tempoChangeEventSchema = songEventPositionSchema.extend({
   beat: z.literal(1),
@@ -62,8 +72,10 @@ export const timeSignatureChangeEventSchema = songEventPositionSchema.extend({
 });
 export const songEventSchema = z.discriminatedUnion('type', [
   cueEventSchema,
+  markerEventSchema,
   midiButtonEventSchema,
   tempoChangeEventSchema,
+  textEventSchema,
   timeSignatureChangeEventSchema,
 ]);
 

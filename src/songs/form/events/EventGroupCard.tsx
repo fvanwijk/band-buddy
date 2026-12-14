@@ -11,9 +11,11 @@ import { InputField } from '../../../ui/form/InputField';
 import { CueFields } from './CueFields';
 import { EventRow } from './EventRow';
 import { eventTypeInfo, eventTypes } from './eventTypeInfo';
+import { MarkerFields } from './MarkerFields';
 import { MidiButtonFields } from './MidiButtonFields';
 import { applyOnEnter, readClampedInteger } from './numberInput';
 import { TempoFields } from './TempoFields';
+import { TextFields } from './TextFields';
 import { TimeSignatureFields } from './TimeSignatureFields';
 
 const MAX_BEAT = 16;
@@ -50,10 +52,14 @@ export const EventGroupCard: FC<EventGroupCardProps> = ({
     switch (event.type) {
       case 'cue':
         return <CueFields event={event} onChange={onChange} />;
+      case 'marker':
+        return <MarkerFields event={event} onChange={onChange} />;
       case 'midiButton':
         return <MidiButtonFields event={event} midiEvents={midiEvents} onChange={onChange} />;
       case 'tempoChange':
         return <TempoFields event={event} onChange={onChange} />;
+      case 'text':
+        return <TextFields event={event} onChange={onChange} />;
       case 'timeSignatureChange':
         return <TimeSignatureFields event={event} onChange={onChange} />;
     }

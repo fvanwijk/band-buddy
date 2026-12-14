@@ -119,10 +119,14 @@ export const EventsTab: FC<EventsTabProps> = ({
     switch (event.type) {
       case 'cue':
         return event.text || 'Empty cue';
+      case 'marker':
+        return event.text || 'Empty marker';
       case 'midiButton':
         return midiEvents.find(({ id }) => id === event.midiEventId)?.label ?? 'Unknown button';
       case 'tempoChange':
         return `${event.bpm} BPM`;
+      case 'text':
+        return event.text || 'Empty text';
       case 'timeSignatureChange':
         return event.timeSignature;
     }

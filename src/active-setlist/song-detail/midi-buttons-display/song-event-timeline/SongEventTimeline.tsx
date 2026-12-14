@@ -138,6 +138,18 @@ export const SongEventTimeline: FC<SongEventTimelineProps> = ({
                     : undefined;
                 const { icon, label } = eventTypeInfo[event.type];
 
+                // Text takes the space it needs, with its whitespace and newlines as they were entered
+                if (event.type === 'text') {
+                  return (
+                    <li
+                      key={event.id}
+                      className="py-2.5 text-sm break-words whitespace-pre-wrap text-slate-100"
+                    >
+                      {event.text}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={event.id} className="flex min-h-10 items-center gap-2">
                     {midiEvent ? (

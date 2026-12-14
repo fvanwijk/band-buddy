@@ -54,8 +54,14 @@ export const getEventTypeAvailability = (
     cue: hasType(eventsAtPosition, 'cue')
       ? { isAvailable: false, reason: 'There already is a cue at this position' }
       : { isAvailable: true },
+    marker: hasType(eventsAtPosition, 'marker')
+      ? { isAvailable: false, reason: 'There already is a marker at this position' }
+      : { isAvailable: true },
     midiButton: { isAvailable: true },
     tempoChange: getChangeAvailability('tempoChange'),
+    text: hasType(eventsAtPosition, 'text')
+      ? { isAvailable: false, reason: 'There already is a text at this position' }
+      : { isAvailable: true },
     timeSignatureChange: getChangeAvailability('timeSignatureChange'),
   };
 };
@@ -77,6 +83,8 @@ export const createSongEvent = (
 ): SongEvent => {
   switch (type) {
     case 'cue':
+    case 'marker':
+    case 'text':
       return { beat, id, measure, text: '', type };
     case 'midiButton':
       return { beat, id, measure, midiEventId: defaults.midiEventId, type };

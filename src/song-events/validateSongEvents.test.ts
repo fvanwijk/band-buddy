@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
   createCueEvent,
+  createMarkerEvent,
   createMidiButtonEvent,
   createTempoChangeEvent,
   createTimeSignatureChangeEvent,
+  createTextEvent,
 } from '../mocks/songEvents';
 import { validateSongEvents } from './validateSongEvents';
 
@@ -42,6 +44,38 @@ describe('validateSongEvents', () => {
     const issues = validateSongEvents([createCueEvent({ id: 'empty', text: '  ' })], options);
 
     expect(issues).toEqual([expect.objectContaining({ code: 'emptyCueText', eventId: 'empty' })]);
+  });
+
+  it('rejects a marker and a text without content', () => {
+    const issues = validateSongEvents(
+      [
+        createMarkerEvent({ id: 'marker', text: ' ' }),
+        createTextEvent({ beat: 2, id: 'text', text: '\n ' }),
+      ],
+      options,
+    );
+
+    expect(issues).toEqual([
+      expect.objectContaining({ code: 'emptyMarkerText', eventId: 'marker' }),
+      expect.objectContaining({ code: 'emptyText', eventId: 'text' }),
+    ]);
+  });
+
+  it('rejects a second marker or text at the same position', () => {
+    const issues = validateSongEvents(
+      [
+        createMarkerEvent({ id: 'marker-a' }),
+        createMarkerEvent({ id: 'marker-b' }),
+        createTextEvent({ id: 'text-a' }),
+        createTextEvent({ id: 'text-b' }),
+      ],
+      options,
+    );
+
+    expect(issues.map(({ code, eventId }) => ({ code, eventId }))).toEqual([
+      { code: 'duplicateEvent', eventId: 'marker-b' },
+      { code: 'duplicateEvent', eventId: 'text-b' },
+    ]);
   });
 
   it('rejects a time signature change on the first measure', () => {

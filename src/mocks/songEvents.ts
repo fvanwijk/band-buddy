@@ -1,8 +1,10 @@
 import type {
   CueEvent,
+  MarkerEvent,
   MidiButtonEvent,
   SongEvent,
   TempoChangeEvent,
+  TextEvent,
   TimeSignatureChangeEvent,
 } from '../types';
 
@@ -12,6 +14,15 @@ export const createCueEvent = (overrides: Partial<CueEvent> = {}): CueEvent => (
   measure: 1,
   text: 'Verse',
   type: 'cue',
+  ...overrides,
+});
+
+export const createMarkerEvent = (overrides: Partial<MarkerEvent> = {}): MarkerEvent => ({
+  beat: 1,
+  id: 'marker-1',
+  measure: 1,
+  text: 'Verse 1',
+  type: 'marker',
   ...overrides,
 });
 
@@ -34,6 +45,15 @@ export const createTempoChangeEvent = (
   id: 'tempo-change-1',
   measure: 3,
   type: 'tempoChange',
+  ...overrides,
+});
+
+export const createTextEvent = (overrides: Partial<TextEvent> = {}): TextEvent => ({
+  beat: 1,
+  id: 'text-1',
+  measure: 1,
+  text: "I'm outta love\nset me free",
+  type: 'text',
   ...overrides,
 });
 

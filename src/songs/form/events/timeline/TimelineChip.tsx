@@ -45,7 +45,12 @@ export const TimelineChip: FC<TimelineChipProps> = ({
   >
     {eventTypeInfo[event.type].icon}
     <span className="truncate">
-      {event.type === 'cue' || event.type === 'midiButton' ? `${event.beat} · ${label}` : label}
+      {event.type === 'cue' ||
+      event.type === 'marker' ||
+      event.type === 'midiButton' ||
+      event.type === 'text'
+        ? `${event.beat} · ${label}`
+        : label}
     </span>
   </button>
 );

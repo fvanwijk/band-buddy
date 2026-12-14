@@ -14,13 +14,15 @@ export type SongEventGroup = {
   measure: number;
 };
 
-// Sort position of events that share a position, which is also the order they are handled in
-// playback: signature and tempo changes first, then MIDI buttons, then cues
+// Sort position of events that share a position, which is the order they are shown in: marker
+// (label), cue, MIDI button, time signature change, tempo change and finally the text
 const EVENT_TYPE_ORDER: Record<SongEventType, number> = {
-  cue: 3,
+  cue: 1,
+  marker: 0,
   midiButton: 2,
-  tempoChange: 1,
-  timeSignatureChange: 0,
+  tempoChange: 4,
+  text: 5,
+  timeSignatureChange: 3,
 };
 
 export const isChangeEvent = (

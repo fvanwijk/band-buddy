@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import {
   createCueEvent,
+  createMarkerEvent,
   createMidiButtonEvent,
   createTempoChangeEvent,
+  createTextEvent,
   createTimeSignatureChangeEvent,
 } from '../mocks/songEvents';
 import { compareSongEvents, groupEventsByPosition } from './groupEventsByPosition';
@@ -23,7 +25,27 @@ describe('groupEventsByPosition', () => {
 
     expect(groups.map(({ events, key }) => ({ ids: events.map(({ id }) => id), key }))).toEqual([
       { ids: ['midi-b'], key: '2:3' },
-      { ids: ['tempo', 'midi-a', 'cue'], key: '5:1' },
+      { ids: ['cue', 'midi-a', 'tempo'], key: '5:1' },
+    ]);
+  });
+
+  it('orders events at the same position as marker, cue, MIDI button, time signature change, tempo change and text', () => {
+    const [group] = groupEventsByPosition([
+      createTextEvent({ id: 'text', measure: 3 }),
+      createTempoChangeEvent({ id: 'tempo', measure: 3 }),
+      createTimeSignatureChangeEvent({ id: 'time', measure: 3 }),
+      createMidiButtonEvent({ id: 'midi', measure: 3 }),
+      createCueEvent({ id: 'cue', measure: 3 }),
+      createMarkerEvent({ id: 'marker', measure: 3 }),
+    ]);
+
+    expect(group.events.map(({ id }) => id)).toEqual([
+      'marker',
+      'cue',
+      'midi',
+      'time',
+      'tempo',
+      'text',
     ]);
   });
 

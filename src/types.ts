@@ -4,6 +4,7 @@ import {
   instrumentSchema,
   instrumentTableSchema,
   cueEventSchema,
+  markerEventSchema,
   midiButtonEventSchema,
   midiEventActionSchema,
   midiEventSchema,
@@ -17,6 +18,7 @@ import {
   songSchema,
   songTableSchema,
   tempoChangeEventSchema,
+  textEventSchema,
   timeSignatureChangeEventSchema,
 } from './schemas';
 
@@ -28,8 +30,10 @@ export type SetlistSetTable = z.infer<typeof setlistSetTableSchema>;
 
 export type MidiEventAction = z.infer<typeof midiEventActionSchema>;
 export type CueEvent = z.infer<typeof cueEventSchema>;
+export type MarkerEvent = z.infer<typeof markerEventSchema>;
 export type MidiButtonEvent = z.infer<typeof midiButtonEventSchema>;
 export type TempoChangeEvent = z.infer<typeof tempoChangeEventSchema>;
+export type TextEvent = z.infer<typeof textEventSchema>;
 export type TimeSignatureChangeEvent = z.infer<typeof timeSignatureChangeEventSchema>;
 export type SongEvent = z.infer<typeof songEventSchema>;
 export type SongEventType = SongEvent['type'];

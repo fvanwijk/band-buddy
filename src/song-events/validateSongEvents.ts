@@ -9,7 +9,9 @@ export type SongEventIssueCode =
   | 'countInOverlapsPreviousChange'
   | 'cueOverlapsCountIn'
   | 'duplicateEvent'
-  | 'emptyCueText';
+  | 'emptyCueText'
+  | 'emptyMarkerText'
+  | 'emptyText';
 
 export type SongEventIssue = {
   code: SongEventIssueCode;
@@ -25,7 +27,9 @@ type ValidateSongEventsOptions = {
 
 const DUPLICATE_LABELS = {
   cue: 'cue',
+  marker: 'marker',
   tempoChange: 'tempo change',
+  text: 'text',
   timeSignatureChange: 'time signature change',
 } as const;
 
@@ -48,6 +52,24 @@ export const validateSongEvents = (
         code: 'emptyCueText',
         eventId: event.id,
         message: 'A cue needs text to speak',
+        severity: 'error',
+      });
+    }
+
+    if (event.type === 'marker' && !event.text.trim()) {
+      issues.push({
+        code: 'emptyMarkerText',
+        eventId: event.id,
+        message: 'A marker needs a label',
+        severity: 'error',
+      });
+    }
+
+    if (event.type === 'text' && !event.text.trim()) {
+      issues.push({
+        code: 'emptyText',
+        eventId: event.id,
+        message: 'Text can not be empty',
         severity: 'error',
       });
     }
