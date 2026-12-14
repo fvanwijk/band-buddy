@@ -162,6 +162,17 @@ describe('EventsTab', () => {
     ]);
   });
 
+  it('shows the full text of a text event in a tooltip when hovering the timeline chip', async () => {
+    const user = userEvent.setup();
+    render(<Harness initialEvents={[createTextEvent({ text: 'A long text\nover two lines' })]} />);
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    await user.hover(screen.getByRole('button', { name: /A long text/ }));
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/A long text\s+over two lines/);
+  });
+
   it('adds several events to one position', async () => {
     const user = userEvent.setup();
     await renderComponent({ initialEvents: [createTempoChangeEvent({ measure: 3 })] });
