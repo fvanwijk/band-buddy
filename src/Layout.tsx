@@ -35,14 +35,14 @@ export function Layout() {
   return (
     <SpotifyWebPlayerProvider isEnabled={isAuthenticated && !isMobile}>
       <div className="sticky top-0 z-30 border-b border-slate-900 bg-slate-950 backdrop-blur-xs">
-        <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
+        <header className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link to="/">
             <Logo className="text-md sm:text-2xl" iconClassName="h-4 w-4" />
           </Link>
           <TopNav />
         </header>
       </div>
-      <div className="mx-auto flex max-w-5xl flex-col px-4 pt-2 pb-4">
+      <div className="mx-auto flex max-w-7xl flex-col px-4 pt-2 pb-4">
         <main className="min-h-0 flex-1 pt-1.5">
           <Outlet />
         </main>
