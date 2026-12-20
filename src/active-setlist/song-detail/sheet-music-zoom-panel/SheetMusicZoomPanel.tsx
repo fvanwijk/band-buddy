@@ -1,3 +1,4 @@
+import { SHEET_MUSIC_ZOOM_RANGE } from '../../../schemas';
 import { ZoomSetting } from '../zoom-setting/ZoomSetting';
 
 type SheetMusicZoomPanelProps = {
@@ -10,8 +11,8 @@ export function SheetMusicZoomPanel({ onZoomChange, zoom }: SheetMusicZoomPanelP
     <ZoomSetting
       ariaLabel="Sheet music zoom"
       heading="Zoom sheet music"
-      max={1.5}
-      min={0.25}
+      max={SHEET_MUSIC_ZOOM_RANGE.max}
+      min={SHEET_MUSIC_ZOOM_RANGE.min}
       onZoomChange={onZoomChange}
       resetTitle="Reset sheet music zoom to 1×"
       zoom={zoom}

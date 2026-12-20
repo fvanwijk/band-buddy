@@ -208,3 +208,15 @@ export const ttsVoiceSchema = z.string();
 export const showMidiEventLogPanelSchema = z.boolean().default(false);
 export const hideEmptyTabsSchema = z.boolean().default(false);
 export const showDrawingToolsSchema = z.boolean().default(false);
+export const LYRICS_ZOOM_RANGE = { max: 2, min: 0.75 } as const;
+export const SHEET_MUSIC_ZOOM_RANGE = { max: 1.5, min: 0.25 } as const;
+export const lyricsZoomSchema = z
+  .number()
+  .min(LYRICS_ZOOM_RANGE.min)
+  .max(LYRICS_ZOOM_RANGE.max)
+  .default(1);
+export const sheetMusicZoomSchema = z
+  .number()
+  .min(SHEET_MUSIC_ZOOM_RANGE.min)
+  .max(SHEET_MUSIC_ZOOM_RANGE.max)
+  .default(1);

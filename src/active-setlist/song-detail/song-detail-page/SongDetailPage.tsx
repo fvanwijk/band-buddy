@@ -4,7 +4,13 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useGetInstruments } from '../../../api/useInstruments';
 import { useGetSetlist } from '../../../api/useSetlist';
-import { useGetHideEmptyTabs } from '../../../api/useSettings';
+import {
+  useGetHideEmptyTabs,
+  useGetLyricsZoom,
+  useGetSheetMusicZoom,
+  useSetLyricsZoom,
+  useSetSheetMusicZoom,
+} from '../../../api/useSettings';
 import { useGetSongs } from '../../../api/useSong';
 import { useSpotify } from '../../../contexts/SpotifyContext';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
@@ -57,8 +63,10 @@ export function SongDetailPage() {
   const { isReady, isSupported, outputs } = useMidiDevices();
 
   const isWide = useMediaQuery('(min-width: 640px)');
-  const [zoom, setZoom] = useState(1);
-  const [sheetMusicZoom, setSheetMusicZoom] = useState(1);
+  const zoom = useGetLyricsZoom();
+  const setZoom = useSetLyricsZoom();
+  const sheetMusicZoom = useGetSheetMusicZoom();
+  const setSheetMusicZoom = useSetSheetMusicZoom();
   const [metronomeSlot, setMetronomeSlot] = useState<HTMLElement | null>(null);
   const [mobileSlot, setMobileSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);

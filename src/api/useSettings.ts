@@ -11,7 +11,9 @@ import {
   hasSeenWelcomeSchema,
   hideEmptyTabsSchema,
   localeSchema,
+  lyricsZoomSchema,
   parseMixer,
+  sheetMusicZoomSchema,
   showMidiEventLogPanelSchema,
   showDrawingToolsSchema,
   themeSchema,
@@ -192,6 +194,38 @@ export function useGetShowDrawingTools(): boolean {
  */
 export function useSetShowDrawingTools() {
   return useSetValueCallback('showDrawingTools', (show: boolean) => show, []);
+}
+
+/**
+ * Hook to get the lyrics zoom ratio
+ */
+export function useGetLyricsZoom(): number {
+  const zoom = useValue('lyricsZoom');
+  const result = lyricsZoomSchema.safeParse(zoom);
+  return result.success ? result.data : 1;
+}
+
+/**
+ * Hook to set the lyrics zoom ratio
+ */
+export function useSetLyricsZoom() {
+  return useSetValueCallback('lyricsZoom', (zoom: number) => zoom, []);
+}
+
+/**
+ * Hook to get the sheet music zoom ratio
+ */
+export function useGetSheetMusicZoom(): number {
+  const zoom = useValue('sheetMusicZoom');
+  const result = sheetMusicZoomSchema.safeParse(zoom);
+  return result.success ? result.data : 1;
+}
+
+/**
+ * Hook to set the sheet music zoom ratio
+ */
+export function useSetSheetMusicZoom() {
+  return useSetValueCallback('sheetMusicZoom', (zoom: number) => zoom, []);
 }
 
 /**

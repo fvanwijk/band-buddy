@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRoutesStub } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vite-plus/test';
@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 import { MidiEventLogProvider } from '../../../contexts/MidiEventLogContext';
 import { seedStore } from '../../../mocks/seed';
 import { StoreProvider } from '../../../store/StoreProvider';
-import { MockSpotifyProvider, getMockStore } from '../../../testUtils';
+import { MockQueryClientProvider, MockSpotifyProvider, getMockStore } from '../../../testUtils';
 import { SongDetailPage } from './SongDetailPage';
 
 const useSequencerTransportMock = vi.fn();
@@ -38,6 +38,7 @@ describe('SongDetailPage', () => {
     isSupported = true,
     tab,
     triggerState,
+    values = {},
     withAutoMidiButtonTrigger = false,
     withSongChangeButton = false,
   }: {
@@ -48,6 +49,7 @@ describe('SongDetailPage', () => {
     songCells?: Record<string, boolean | string>;
     tab?: string;
     triggerState?: { triggerMidi: boolean };
+    values?: Record<string, number>;
     withAutoMidiButtonTrigger?: boolean;
     withSongChangeButton?: boolean;
   } = {}) => {
@@ -90,6 +92,7 @@ describe('SongDetailPage', () => {
       store.setPartialRow('songs', '0', { midiEvents: JSON.stringify(midiEvents) });
     }
     store.setValue('activeSetlistId', '1');
+    store.setValues({ ...store.getValues(), ...values });
     await persister.save();
 
     useMidiDevicesMock.mockReturnValue({
@@ -112,9 +115,11 @@ describe('SongDetailPage', () => {
     render(<RoutesStub initialEntries={[{ pathname: route, state: triggerState }]} />, {
       wrapper: ({ children }) => (
         <StoreProvider>
-          <MockSpotifyProvider>
-            <MidiEventLogProvider>{children}</MidiEventLogProvider>
-          </MockSpotifyProvider>
+          <MockQueryClientProvider>
+            <MockSpotifyProvider>
+              <MidiEventLogProvider>{children}</MidiEventLogProvider>
+            </MockSpotifyProvider>
+          </MockQueryClientProvider>
         </StoreProvider>
       ),
     });
@@ -258,6 +263,29 @@ describe('SongDetailPage', () => {
     await renderComponent({ clearedSongCells: allSongDataCells });
 
     expect(await screen.findAllByRole('tab')).toHaveLength(4);
+  });
+
+  it('restores the stored lyrics zoom', async () => {
+    const user = userEvent.setup();
+    await renderComponent({ values: { lyricsZoom: 1.5 } });
+
+    await user.click(await screen.findByTitle('Settings'));
+
+    expect(screen.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5');
+  });
+
+  it('persists the sheet music zoom', async () => {
+    const user = userEvent.setup();
+    await renderComponent({ tab: 'sheet-music' });
+
+    await user.click(await screen.findByTitle('Settings'));
+    fireEvent.change(screen.getByRole('slider', { name: 'Sheet music zoom' }), {
+      target: { value: '0.5' },
+    });
+
+    await waitFor(() => {
+      expect(localStorage.getItem('band-buddy')).toContain('"sheetMusicZoom":0.5');
+    });
   });
 
   it('highlights triggered MIDI button and fades in 1.5 seconds', async () => {
