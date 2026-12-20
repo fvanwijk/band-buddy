@@ -6,7 +6,7 @@ import { createSong, createSongTable } from '../../../mocks/songs';
 import { StoreProvider } from '../../../store/StoreProvider';
 import { getMockStore } from '../../../testUtils';
 import type { Song } from '../../../types';
-import { SettingsPanel } from './SettingsPanel';
+import { SettingsPanel, type SettingsPanelProps } from './SettingsPanel';
 
 describe('SettingsPanel', () => {
   const getPersistedStore = () => localStorage.getItem('band-buddy') ?? '';
@@ -17,7 +17,7 @@ describe('SettingsPanel', () => {
     transpose: 2,
   });
 
-  const renderComponent = async (song: Song) => {
+  const renderComponent = async (song: Song, props: Partial<SettingsPanelProps> = {}) => {
     const { store, persister } = getMockStore();
     store.setValue('showDrawingTools', true);
     store.setRow(
@@ -36,9 +36,18 @@ describe('SettingsPanel', () => {
     );
     await persister.save();
 
-    render(<SettingsPanel onZoomChange={() => {}} song={song} zoom={1} />, {
-      wrapper: StoreProvider,
-    });
+    render(
+      <SettingsPanel
+        onSheetMusicZoomChange={() => {}}
+        onZoomChange={() => {}}
+        song={song}
+        zoom={1}
+        {...props}
+      />,
+      {
+        wrapper: StoreProvider,
+      },
+    );
     await screen.findByTitle('Settings');
   };
 
@@ -114,6 +123,24 @@ describe('SettingsPanel', () => {
     await waitFor(() => {
       expect(getPersistedStore()).toContain('"defaultTab":"sequencer"');
     });
+  });
+
+  it('only renders the sheet music zoom when the sheet music tab is active', async () => {
+    const user = userEvent.setup();
+    await renderComponent(songWithAllSettings, { isSheetMusicTabActive: true });
+
+    await user.click(screen.getByTitle('Settings'));
+
+    expect(screen.getByRole('slider', { name: 'Sheet music zoom' })).toBeInTheDocument();
+  });
+
+  it('does not render the sheet music zoom on other tabs', async () => {
+    const user = userEvent.setup();
+    await renderComponent(songWithAllSettings);
+
+    await user.click(screen.getByTitle('Settings'));
+
+    expect(screen.queryByRole('slider', { name: 'Sheet music zoom' })).not.toBeInTheDocument();
   });
 
   it('defaults the select field to auto when no song preference is stored', async () => {

@@ -14,9 +14,10 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 type PdfViewerProps = {
   file: File | Blob | string | null;
   className?: string;
+  zoom?: number;
 };
 
-export function PdfViewer({ file, className }: PdfViewerProps) {
+export function PdfViewer({ file, className, zoom = 1 }: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0);
   const [pageWidth, setPageWidth] = useState<number>();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,8 +42,9 @@ export function PdfViewer({ file, className }: PdfViewerProps) {
   if (!file) return null;
 
   return (
-    <div ref={containerRef} className={cn('flex justify-center overflow-y-auto', className)}>
+    <div ref={containerRef} className={cn('flex overflow-auto', className)}>
       <Document
+        className="mx-auto shrink-0"
         file={file}
         onLoadSuccess={handleDocumentLoadSuccess}
         onLoadError={(error) => console.error('PDF load error:', error)}
@@ -50,7 +52,11 @@ export function PdfViewer({ file, className }: PdfViewerProps) {
         {Array.from({ length: numPages }, (_, i) => (
           <div key={i + 1} className="py-2">
             {/* Fit to container width so oversized pages (non-A4/Letter MediaBox) don't exceed canvas limits */}
-            <Page pageNumber={i + 1} renderTextLayer={false} width={pageWidth} />
+            <Page
+              pageNumber={i + 1}
+              renderTextLayer={false}
+              width={pageWidth && pageWidth * zoom}
+            />
           </div>
         ))}
       </Document>

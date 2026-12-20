@@ -58,6 +58,7 @@ export function SongDetailPage() {
 
   const isWide = useMediaQuery('(min-width: 640px)');
   const [zoom, setZoom] = useState(1);
+  const [sheetMusicZoom, setSheetMusicZoom] = useState(1);
   const [metronomeSlot, setMetronomeSlot] = useState<HTMLElement | null>(null);
   const [mobileSlot, setMobileSlot] = useState<HTMLElement | null>(null);
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
@@ -316,7 +317,11 @@ export function SongDetailPage() {
     },
     {
       content: (
-        <SheetMusicTab sheetMusicFilename={currentSong.sheetMusicFilename} songId={currentSongId} />
+        <SheetMusicTab
+          sheetMusicFilename={currentSong.sheetMusicFilename}
+          songId={currentSongId}
+          zoom={sheetMusicZoom}
+        />
       ),
       hasData: hasSheetMusic,
       id: 'sheet-music',
@@ -362,12 +367,22 @@ export function SongDetailPage() {
     ({ id }) => !(isNotesAlwaysVisible && id === 'text-notes'),
   );
 
+  // Mirrors the fallback in Tabs: an unavailable route tab implicitly activates the first visible tab
+  const activeTabId = visibleTabs.find(({ id }) => id === selectedTab)?.id ?? visibleTabs[0]?.id;
+
   const actions = (
     <>
       <SongStats song={currentSong} />
       <div className="flex gap-2">
         <MixerButton />
-        <SettingsPanel onZoomChange={setZoom} song={currentSong} zoom={zoom} />
+        <SettingsPanel
+          isSheetMusicTabActive={activeTabId === 'sheet-music'}
+          onSheetMusicZoomChange={setSheetMusicZoom}
+          onZoomChange={setZoom}
+          sheetMusicZoom={sheetMusicZoom}
+          song={currentSong}
+          zoom={zoom}
+        />
         <EditButton
           to={`/songs/edit/${currentSongId}/${selectedTab}?returnUrl=${encodeURIComponent(`/play/${setlistId}/${setlistSongId}/${selectedTab}`)}`}
         />

@@ -17,17 +17,28 @@ import type { Song } from '../../../types';
 import { Button } from '../../../ui/Button';
 import { Checkbox } from '../../../ui/Checkbox';
 import { SelectField } from '../../../ui/form/SelectField';
-import { ZoomPanel } from '../zoom-panel/ZoomPanel';
+import { LyricsZoomPanel } from '../lyrics-zoom-panel/LyricsZoomPanel';
+import { SheetMusicZoomPanel } from '../sheet-music-zoom-panel/SheetMusicZoomPanel';
 
-type SettingsPanelProps = {
+export type SettingsPanelProps = {
+  isSheetMusicTabActive?: boolean;
+  onSheetMusicZoomChange?: (zoom: number) => void;
   onZoomChange: (zoom: number) => void;
+  sheetMusicZoom?: number;
   song: Song;
   zoom: number;
 };
 
 type SongDefaultTab = NonNullable<Song['defaultTab']>;
 
-export function SettingsPanel({ onZoomChange, song, zoom }: SettingsPanelProps) {
+export function SettingsPanel({
+  isSheetMusicTabActive = false,
+  onSheetMusicZoomChange,
+  onZoomChange,
+  sheetMusicZoom = 1,
+  song,
+  zoom,
+}: SettingsPanelProps) {
   const updateSong = useUpdateSong(song.id);
   const hideEmptyTabs = useGetHideEmptyTabs();
   const setHideEmptyTabs = useSetHideEmptyTabs();
@@ -67,7 +78,10 @@ export function SettingsPanel({ onZoomChange, song, zoom }: SettingsPanelProps) 
         className="z-20 shadow-lg"
       >
         <Grid className="divide-slate-800 border-slate-800 bg-slate-900">
-          {song.lyrics && <ZoomPanel onZoomChange={onZoomChange} zoom={zoom} />}
+          {song.lyrics && <LyricsZoomPanel onZoomChange={onZoomChange} zoom={zoom} />}
+          {isSheetMusicTabActive && onSheetMusicZoomChange && (
+            <SheetMusicZoomPanel onZoomChange={onSheetMusicZoomChange} zoom={sheetMusicZoom} />
+          )}
           <GridCell className="p-3">
             <Checkbox
               checked={showDrawingTools}

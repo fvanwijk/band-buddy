@@ -2,6 +2,8 @@ import type { ChangeEventHandler, ReactNode } from 'react';
 
 import { cn } from '../utils/cn';
 
+const THUMB_WIDTH_PX = 16;
+
 type SliderProps = {
   ariaLabel: string;
   className?: string;
@@ -29,8 +31,8 @@ export function Slider({
 }: SliderProps) {
   const minNum = typeof min === 'string' ? parseFloat(min) : min;
   const maxNum = typeof max === 'string' ? parseFloat(max) : max;
-  const markerPosition =
-    defaultValue !== undefined ? ((defaultValue - minNum) / (maxNum - minNum)) * 100 : null;
+  const markerFraction =
+    defaultValue !== undefined ? (defaultValue - minNum) / (maxNum - minNum) : null;
 
   return (
     <div>
@@ -54,12 +56,13 @@ export function Slider({
           type="range"
           value={value}
         />
-        {markerPosition !== null && (
+        {markerFraction !== null && (
           <div
             className="pointer-events-none absolute top-1/2 h-1.5 w-0.5 bg-slate-500"
             style={{
-              left: `${markerPosition}%`,
-              transform: 'translate(calc(-50% + 5px), 15px)',
+              // The thumb center travels from half to (width - half) of the thumb size
+              left: `calc(${markerFraction * 100}% + ${(0.5 - markerFraction) * THUMB_WIDTH_PX}px)`,
+              transform: 'translate(-50%, 15px)',
             }}
           />
         )}

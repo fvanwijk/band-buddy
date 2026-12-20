@@ -3,33 +3,46 @@ import { Slider } from '../../../ui/Slider';
 import { ResetButton } from '../reset-button/ResetButton';
 import { SettingHeading } from '../setting-heading/SettingHeading';
 
-type ZoomPanelProps = {
+type ZoomSettingProps = {
+  ariaLabel: string;
+  heading: string;
+  max: number;
+  min: number;
   onZoomChange: (zoom: number) => void;
+  resetTitle: string;
   zoom: number;
 };
 
-export function ZoomPanel({ onZoomChange, zoom }: ZoomPanelProps) {
+export function ZoomSetting({
+  ariaLabel,
+  heading,
+  max,
+  min,
+  onZoomChange,
+  resetTitle,
+  zoom,
+}: ZoomSettingProps) {
   return (
     <GridCell className="p-3">
       <SettingHeading
         resetButton={
-          zoom !== 1 && <ResetButton onClick={() => onZoomChange(1)} title="Reset zoom to 1×" />
+          zoom !== 1 && <ResetButton onClick={() => onZoomChange(1)} title={resetTitle} />
         }
       >
-        Zoom lyrics
+        {heading}
       </SettingHeading>
       <Slider
-        ariaLabel="Zoom"
+        ariaLabel={ariaLabel}
         defaultValue={1}
-        max={2}
-        maxLabel="2×"
-        min={0.75}
-        minLabel="0.75×"
+        max={max}
+        maxLabel={`${max}×`}
+        min={min}
+        minLabel={`${min}×`}
         onChange={(e) => onZoomChange(parseFloat(e.target.value))}
         step={0.05}
         value={zoom}
       />
-      <p className="mt-1 text-center text-xs font-semibold text-brand-200">{zoom.toFixed(2)}×</p>
+      <p className="mt-2 text-center text-xs font-semibold text-brand-200">{zoom.toFixed(2)}×</p>
     </GridCell>
   );
 }

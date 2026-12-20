@@ -7,9 +7,10 @@ import { SheetMusicViewer } from '../../../ui/sheet-music-viewer/SheetMusicViewe
 type SheetMusicTabProps = {
   sheetMusicFilename?: string;
   songId: string;
+  zoom?: number;
 };
 
-export function SheetMusicTab({ sheetMusicFilename, songId }: SheetMusicTabProps) {
+export function SheetMusicTab({ sheetMusicFilename, songId, zoom }: SheetMusicTabProps) {
   const { data: file, isLoading } = useSheetMusic(songId, !!sheetMusicFilename);
 
   if (isLoading) {
@@ -40,5 +41,5 @@ export function SheetMusicTab({ sheetMusicFilename, songId }: SheetMusicTabProps
     );
   }
 
-  return <SheetMusicViewer className="w-full" file={file} />;
+  return <SheetMusicViewer className="w-full" file={file} zoom={zoom} />;
 }
